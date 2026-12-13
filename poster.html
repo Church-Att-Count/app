@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poster with QR codes</title><meta name="theme-color" content="#1a73e8">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;color:#111}
+.wrap{max-width:820px;margin:0 auto;padding:12px}
+.tool{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+input[type=text]{width:100%;box-sizing:border-box;font-size:16px;padding:10px;margin:4px 0 8px}
+label{display:block;margin:4px 0}
+button{font-size:16px;border:0;border-radius:10px;padding:12px 16px;background:#1a73e8;color:#fff;font-weight:bold;margin-right:8px}
+.sheet{background:#fff;padding:18px;border-radius:12px}
+.sheet h1{text-align:center;margin:0 0 14px;font-size:26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.card{border:3px solid #111;border-radius:14px;padding:12px;text-align:center;break-inside:avoid}
+.card h2{margin:0 0 6px;font-size:21px}.card p{margin:4px 0 8px;font-size:14px}
+.card .u{font-size:11px;word-break:break-all;color:#444}
+.card svg{max-width:100%;height:auto}
+@media print{body{background:#fff}.tool{display:none}.wrap{padding:0}.sheet{padding:0}}
+</style></head><body><div class="wrap">
+<div class="tool">
+<b>Poster with QR codes</b>
+<div style="font-size:13px;color:#555;margin:4px 0 8px">Print this and stick it up. People scan the code with the phone camera and the right page opens. The PIN is never put on the poster.</div>
+<label>Title on the poster</label><input type="text" id="ttl" value="Attendance counting" oninput="draw()">
+<label><input type="checkbox" id="c1" checked onchange="draw()"> Counters</label>
+<label><input type="checkbox" id="c2" checked onchange="draw()"> Surveillance desk</label>
+<label><input type="checkbox" id="c3" onchange="draw()"> Leadership View</label>
+<label><input type="checkbox" id="c4" onchange="draw()"> Supervisor</label>
+<button onclick="window.print()">Print</button><button style="background:#e5e7eb;color:#111" onclick="history.length>1?history.back():location.href='supervisor.html'">Back</button>
+</div>
+<div class="sheet"><h1 id="h"></h1><div class="grid" id="g"></div></div>
+</div>
+<script src="config.js"></script><script src="qr.js"></script>
+<script>
+var base = location.href.replace(/[^\/]*(\?.*)?(#.*)?$/, '');
+var CARDS = [['c1', 'Counters', 'Scan to count. Add to the home screen so it opens with no signal.', 'index.html'],
+  ['c2', 'Surveillance desk', 'For the surveillance team. You need your own desk code.', 'desk.html'],
+  ['c3', 'Leadership View', 'For leaders. You need your own PIN.', 'leadership.html'],
+  ['c4', 'Supervisor', 'For the supervisor only.', 'supervisor.html']];
+function draw() {
+  document.getElementById('h').textContent = document.getElementById('ttl').value;
+  document.getElementById('g').innerHTML = CARDS.filter(function (c) { return document.getElementById(c[0]).checked; }).map(function (c) {
+    var u = base + c[3];
+    return '<div class="card"><h2>' + c[1] + '</h2>' + qrSvg(u, 220) + '<p>' + c[2] + '</p><div class="u">' + u + '</div></div>';
+  }).join('');
+}
+draw();
+</script></body></html>

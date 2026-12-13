@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{font-family:Arial,sans-serif;margin:0;background:#f3f4f6;color:#111}
+  .wrap{max-width:480px;margin:0 auto;padding:14px}
+  h1{font-size:20px;margin:6px 0 12px}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  label{display:block;font-size:13px;color:#555;margin:10px 0 4px}
+  .bad{border:2px solid #d93025 !important;background:#fdecea !important}
+  input,select{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+  button{font-size:16px;border:none;border-radius:10px;cursor:pointer}
+  .primary{width:100%;padding:14px;background:#1a73e8;color:#fff;margin-top:14px;font-weight:bold}
+  .primary:disabled{background:#9bbcf0}
+  .secondary{width:100%;padding:12px;background:#e5e7eb;margin-top:8px}
+  .note{font-size:13px;color:#555;margin-bottom:8px}
+  .legend{font-size:12px;color:#555;margin-top:8px}
+  .vrow{display:flex;align-items:center;justify-content:space-between;margin:12px 0}
+  .vrow span{font-size:20px;font-weight:bold}
+  .vrow input{width:130px;text-align:center;font-size:26px;font-weight:bold;padding:10px}
+  .totals{display:flex;gap:10px}
+  .totals div{flex:1;background:#eef4ff;border-radius:10px;padding:10px;text-align:center}
+  .totals b{display:block;font-size:26px}
+  .msg{padding:10px;border-radius:8px;margin-top:10px;font-size:14px}
+  .ok{background:#e6f4ea;color:#137333}
+  .err{background:#fce8e6;color:#c5221f}
+  .hidden{display:none !important}
+  .chatfab{position:fixed;left:12px;bottom:14px;z-index:60;background:#6a1b9a;color:#fff;border:0;border-radius:24px;padding:12px 16px;font-size:15px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,.35);width:auto;margin:0}
+  body{padding-bottom:70px}
+  .hits{border:1px solid #1a73e8;border-radius:8px;background:#fff;margin:4px 0 8px;max-height:260px;overflow-y:auto;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .hits button{display:block;width:100%;text-align:left;background:#fff;color:#111;border:0;border-bottom:1px solid #eee;border-radius:0;padding:12px;font-size:16px;margin:0}
+  .hits button:last-child{border-bottom:0}
+  .hits button:active,.hits button.on{background:#e8f0fe}
+  .hits mark{background:#fff3b0;color:inherit;padding:0}
+  .gridcard{padding:10px 8px}
+  .teensnote{background:#fffbeb;color:#92400e;border-radius:8px;padding:8px;font-size:13px;margin-bottom:8px}
+  table.g{width:100%;border-collapse:collapse;table-layout:fixed}
+  table.g th{position:sticky;top:0;background:#fff;font-size:12px;color:#555;padding:6px 2px;border-bottom:2px solid #ddd;z-index:2}
+  table.g td{padding:3px 2px;border-bottom:1px solid #eee;text-align:center}
+  table.g td.rn{font-weight:bold;font-size:14px}
+  table.g td.rt{font-weight:bold;font-size:17px}
+  table.g input{width:100%;box-sizing:border-box;padding:9px 2px;font-size:18px;text-align:center;border:1px solid #ccc;border-radius:8px}
+  table.g tr.saved td{background:#f0fdf4}
+  table.g tr.dirty td{background:#fffbeb}
+  table.g tr.over td{background:#fce8e6}
+  table.g tr.over td.rt{color:#c5221f}
+  .overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:999;padding:20px}
+  .popup{background:#fff;border-radius:14px;padding:20px;max-width:340px;width:100%;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.35)}
+  .popup h2{margin:0 0 10px;font-size:20px;color:#c5221f}
+  .popup .ptext{margin:0 0 16px;font-size:16px;line-height:1.4;white-space:pre-line}
+  .popup.blue h2{color:#1a73e8}
+  .popup.blue #popupOk{background:#1a73e8}
+  .popup table.rv{width:100%;border-collapse:collapse;text-align:left;font-size:16px;white-space:normal}
+  .popup table.rv td{padding:6px 4px;border-bottom:1px solid #eee}
+  .popup table.rv td:last-child{text-align:right;font-weight:bold}
+  .popup table.rv tr.big td{font-size:19px;background:#e6f4ea}
+  .popup .rvwarn{margin-top:10px;padding:8px;border-radius:8px;background:#fffbeb;color:#92400e;font-size:14px;text-align:left;white-space:pre-line}
+  #topbars{position:sticky;top:0;z-index:900}
+  .qbar{background:#fff7ed;color:#9a3412;border-bottom:2px solid #fb923c;padding:10px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .qbar span{flex:1 1 100%}
+  .msgbar{background:#1a73e8;color:#fff;padding:12px 14px;font-size:16px;font-weight:bold;display:flex;gap:10px;align-items:center;justify-content:space-between}
+  .infobar{background:#fff8e1;border:1px solid #f0d58a;color:#5c4400;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45}
+  .infobar b{color:#3d2e00}
+  .dmbar{background:#7b1fa2;color:#fff;padding:12px 14px;font-size:16px;font-weight:bold;display:flex;gap:10px;align-items:center;justify-content:space-between}
+  .dmbar small{display:block;font-weight:normal;font-size:12px;opacity:.9}
+  .dmbar button{padding:8px 14px;background:#fff;color:#7b1fa2;font-weight:bold;flex:0 0 auto}
+  .msgbar button{padding:8px 14px;background:#fff;color:#1a73e8;font-weight:bold;flex:0 0 auto}
+  .qbar button{padding:10px 12px;background:#9a3412;color:#fff;font-size:14px;flex:1 1 auto}
+  .practice{background:#fb923c;color:#fff;text-align:center;font-weight:bold;padding:8px;border-radius:10px;margin-bottom:10px}
+  .recount{background:#fef3c7;border:2px solid #f59e0b;color:#92400e;border-radius:12px;padding:12px;margin-bottom:12px;font-size:15px;line-height:1.4}
+  .recount button{width:100%;padding:12px;background:#92400e;color:#fff;font-weight:bold;margin-top:10px}
+  .prog{font-size:20px;font-weight:bold;color:#137333;margin-top:6px}
+  .finalbox{background:#fce8e6;border:2px solid #c5221f;color:#c5221f;border-radius:12px;padding:12px;margin-bottom:12px;font-size:15px;line-height:1.4}
+  .cname{font-size:24px;font-weight:800;line-height:1.25;margin-bottom:6px;word-break:break-word;color:#174ea6}
+  .cleared{display:none!important}
+  .csub{font-size:14px;font-weight:600;color:#c2410c;white-space:nowrap}
+  .chip{display:inline-block;margin:3px 4px 3px 0;padding:8px 12px;border-radius:18px;font-size:14px;font-weight:bold;background:#e8f0fe;color:#174ea6;cursor:pointer;border:2px solid transparent}
+  .chip.done{background:#e6f4ea;color:#137333}
+  .chip.cur{border-color:#1a73e8}
+  .minebox{background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-top:12px}
+  .chk{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:14px;color:#111}
+  .chk input{width:auto}
+  #minePop h2{color:#1a73e8}
+  #minePop .list{overflow:auto;text-align:left;max-height:50vh;margin:0 0 12px;border:1px solid #eee;border-radius:8px}
+  #minePop .list label{display:flex;align-items:center;gap:10px;margin:0;padding:10px;font-size:16px;color:#111;border-bottom:1px solid #f0f0f0}
+  #minePop .list input{width:22px;height:22px;padding:0}
+  #minePop button.save{background:#1a73e8}
+  .popup button{width:100%;padding:14px;background:#c5221f;color:#fff;font-weight:bold}
+  .popup button.grey{background:#e5e7eb;color:#111;margin-top:8px}
+</style>
+<title>Attendance Count</title>
+<meta name="theme-color" content="#1a73e8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<script src="hall3d.js"></script>
+</head>
+<body>
+<div id="topbars">
+  <div id="dmBar" class="dmbar hidden"><span><small>Message for you from the supervisor</small><span id="dmText"></span></span><button onclick="dismissDirect()">OK</button><button onclick="dismissDirect();openChat()" style="margin-left:6px">Reply</button></div>
+  <div id="msgBar" class="msgbar hidden"><span id="msgText"></span><button onclick="dismissMsg()">OK</button></div>
+  <div id="remindBar" class="qbar hidden" style="background:#eef4ff;color:#1a3d7c;border-bottom-color:#1a73e8"><span id="remindText"></span><button style="background:#1a73e8" onclick="remindOk()">OK</button></div>
+  <div id="qbar" class="qbar hidden">
+    <span id="qtext"></span>
+    <button onclick="qFlush()">Send now</button>
+    <button onclick="qShare()">Share my numbers</button>
+  </div>
+  <div id="qshare" class="hidden" style="background:#fff;padding:10px 14px;border-bottom:2px solid #fb923c">
+    <div style="font-size:13px;margin-bottom:6px">Press and hold in the box, choose Select all, then Copy. Paste it into a message to your supervisor.</div>
+    <textarea id="qtxt" readonly style="width:100%;height:150px;font-size:13px"></textarea>
+    <button onclick="document.getElementById('qshare').classList.add('hidden')" style="margin-top:6px">Close</button>
+  </div>
+</div>
+<div class="wrap">
+  <h1>Attendance Count</h1>
+  <div id="dateLine" style="font-size:15px;font-weight:bold;color:#1a73e8;margin:-4px 0 12px"></div>
+  <div id="practiceBar" class="practice hidden">PRACTICE: these counts are for training, not the real service</div>
+
+  <!-- SETUP SCREEN -->
+  <div id="setup" class="card">
+    <label>Your name</label>
+    <input id="counter" type="text" autocomplete="name" list="peopleList" onchange="nameChosen()">
+    <datalist id="peopleList"></datalist>
+    <label>Your phone number</label>
+    <input id="phone" type="tel" inputmode="numeric">
+    <label>Programme</label>
+    <select id="programme" onchange="programmeChanged()"><option value="">Loading...</option></select>
+    <div id="sessionBox">
+      <label>Session</label>
+      <select id="service"><option value="">Select session</option></select>
+    </div>
+    <label>Your team</label>
+    <select id="team">
+      <option value="">Select team</option>
+      <option>Ordained Worker</option>
+      <option>Ushering</option>
+      <option>Protocol</option>
+      <option>Hospitality</option>
+    </select>
+    <label>Cluster / Zone</label>
+    <input id="clSearch" type="search" placeholder="Search clusters, e.g. G3 or Late" autocomplete="off" oninput="renderClusterOptions()">
+    <div id="clHits" class="hits hidden"></div>
+    <div class="note" id="clFound"></div>
+    <button type="button" id="hallBtn" onclick="openHall()" style="width:100%;padding:11px;margin:6px 0;background:#e8f0fe;color:#1a3d7c;font-weight:bold;border:1px solid #bcd0f5">&#127963; See the hall map (3D)</button>
+    <select id="cluster"><option value="">Select programme first</option></select>
+    <div id="mineBox" class="minebox">
+      <label class="chk"><input type="checkbox" id="autoNext" onchange="saveAuto()"> After I submit, take me to the next cluster that is not yet counted, by itself</label>
+    </div>
+    <button class="primary" onclick="startFromSetup()">Start counting</button>
+    <div id="setupMsg"></div>
+  </div>
+
+  <!-- COUNTING SCREEN -->
+  <div id="count" class="hidden">
+    <div class="card">
+      <div id="clName" class="cname"></div>
+      <div id="head" style="font-weight:bold"></div>
+      <div id="progLine" class="prog hidden"></div>
+    </div>
+    <div id="infoBar" class="infobar hidden"></div>
+    <div id="ruleBox" class="finalbox hidden"><b id="ruleTitle">Not allowed</b><br><span id="ruleText"></span></div>
+    <div id="finalBox" class="finalbox hidden"><b id="finalTitle">FINAL</b><br><span id="finalText">The supervisor has locked this cluster, so it can no longer be changed. Ask the supervisor to reopen it if a number is wrong.</span></div>
+    <div id="recountBox" class="recount hidden"></div>
+
+    <!-- All rows of a cluster, zone or extra count -->
+    <div id="gridBox">
+      <div class="card gridcard">
+        <div id="teensNote" class="teensnote hidden">Teens Church: count the teens under <b>Children</b>. Count the teachers under <b>Male</b> and <b>Female</b>.</div>
+        <div class="note">Type the number of people in each row. Leave a row empty if you have not counted it yet.</div>
+        <table class="g">
+          <colgroup><col style="width:14%"><col style="width:22%"><col style="width:22%"><col style="width:22%"><col style="width:20%"></colgroup>
+          <thead><tr><th>Row</th><th>Male</th><th>Female</th><th>Child.</th><th>Total</th></tr></thead>
+          <tbody id="gridBody"></tbody>
+        </table>
+        <div class="legend">Green = saved &nbsp;|&nbsp; Yellow = not saved yet &nbsp;|&nbsp; Red = more than the seats</div>
+        <div id="awakeNote" class="legend"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:bold;margin-bottom:6px">Cluster so far (<span id="rowsDone">0</span> rows counted)</div>
+        <div class="totals">
+          <div>Total Male<b id="tMale">0</b></div>
+          <div>Total Female<b id="tFemale">0</b></div>
+          <div>Total Children<b id="tChildren">0</b></div>
+          <div>Total Adult<b id="tAdult">0</b></div>
+        </div>
+        <div class="totals" style="margin-top:10px">
+          <div style="background:#e6f4ea">Grand total (cluster)<b id="clusterTotal">0</b></div>
+        </div>
+      </div>
+
+      <button id="submitBtn" class="primary" onclick="submitCluster()">Submit</button>
+    </div>
+
+    <!-- Vehicles: type the numbers directly -->
+    <div id="vehBox" class="hidden">
+      <div class="card">
+        <div style="font-weight:bold;margin-bottom:6px">Type the number of each vehicle</div>
+        <div id="vehFields"></div>
+        <div class="totals" style="margin-top:6px"><div style="background:#e6f4ea">Total vehicles<b id="vehTotal">0</b></div></div>
+      </div>
+      <button id="vehBtn" class="primary" onclick="reviewVehicles()">Submit vehicles</button>
+    </div>
+
+    <div id="nextBox" class="hidden">
+      <button id="nextBtn" class="primary" onclick="goNext()"></button>
+      <button id="prevBtn" class="secondary hidden" onclick="goPrev()"></button>
+      <div id="nextNote" class="msg ok hidden"></div>
+      <div id="autoNote" class="note" style="margin-top:8px"></div>
+    </div>
+    <button class="secondary" onclick="backToSetup()">Change programme / cluster</button>
+    <div id="countMsg"></div>
+  </div>
+</div>
+
+<button class="chatfab" onclick="openChat()">&#128172; Message supervisor</button>
+<div id="chatPop" class="overlay hidden">
+  <div class="popup" style="text-align:left">
+    <h2>Message the supervisor</h2>
+    <div class="note">Use this to ask a question or report a problem, for example "My cluster is full" or "Wrong session chosen". The supervisor sees your name, phone, team and cluster. Keep this window open to see the reply here as it arrives.</div>
+    <div id="chatThread" style="max-height:220px;overflow-y:auto;margin:8px 0"></div>
+    <textarea id="chatText" maxlength="300" rows="2" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px" placeholder="Type your message"></textarea>
+    <div id="chatMsg" class="note"></div>
+    <button id="chatSend" onclick="sendChat()">Send</button>
+    <button class="grey" onclick="closeChat()">Close</button>
+  </div>
+</div>
+
+<div id="popup" class="overlay hidden">
+  <div class="popup">
+    <h2 id="popupTitle">Warning</h2>
+    <div id="popupText" class="ptext"></div>
+    <button id="popupOk" onclick="popupYes()">OK</button>
+    <button id="popupCancel" class="grey hidden" onclick="closePopup()">Go back</button>
+  </div>
+</div>
+
+
+
+<script>
+var programmes = [];
+var allClusters = [];
+var current = null;
+var vehicleList = [];
+var VEH = '__VEHICLES__';
+var TEENS_NAME = 'teenschurch';
+var popupAction = null;
+var todayText = '';
+var todayKey = '';
+var rowsN = 1;
+var baseline = {};
+var pendingEntries = [];
+var QKEY = 'att_queue1';
+var flushing = false;
+var inflightId = '';
+var wakeLock = null;
+var people = [];
+var finalLocked = false;
+var ruleLock = false;
+var startChecked = false;
+var onVeh = false;
+var autoTimer = null;
+var msgShown = '';
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+function showDate(key) {
+  if (!key) return;
+  todayKey = key;
+  var p = key.split('-');
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  todayText = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('dateLine').textContent = todayText;
+}
+
+window.onload = function () {
+  try {
+    document.getElementById('counter').value = localStorage.getItem('att_name') || '';
+    document.getElementById('phone').value = localStorage.getItem('att_phone') || '';
+    var tm = localStorage.getItem('att_team');
+    if (tm) document.getElementById('team').value = tm;
+    document.getElementById('autoNext').checked = localStorage.getItem('att_auto') === '1';
+  } catch (e) {}
+  qBanner(qLoad());
+  setTimeout(qFlush, 1500);
+  google.script.run.withSuccessHandler(function (setup) {
+    programmes = setup.programmes;
+    allClusters = setup.clusters;
+    people = setup.people || [];
+    var dl = document.getElementById('peopleList');
+    dl.innerHTML = '';
+    people.forEach(function (pp) {
+      var o = document.createElement('option'); o.value = pp.name; dl.appendChild(o);
+    });
+    showDate(setup.today);
+    var sel = document.getElementById('programme');
+    sel.innerHTML = '<option value="">Select programme</option>';
+    var lockedP = setup.lockedProgramme || '';
+    if (lockedP && programmes.some(function (p) { return p.name === lockedP; })) {
+      programmes = programmes.filter(function (p) { return p.name === lockedP; });   // supervisor limited counting to this programme
+      try { localStorage.setItem('att_prog', lockedP); } catch (e) {}
+    }
+    programmes.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.name; o.textContent = p.name;
+      sel.appendChild(o);
+    });
+    var saved = '';
+    try { saved = localStorage.getItem('att_prog') || ''; } catch (e) {}
+    if (saved && programmes.some(function (p) { return p.name === saved; })) {
+      sel.value = saved;
+      programmeChanged();
+    } else if (programmes.length === 1) {
+      sel.value = programmes[0].name;
+      programmeChanged();
+    }
+  }).withFailureHandler(function (e) {
+    show('setupMsg', 'Could not load the setup: ' + e.message, false);
+  }).getSetup();
+  pollMessage();
+};
+
+function same(a, b) {
+  return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+}
+
+function usedBy(c, pname) {
+  return c.programmes.length === 0 || c.programmes.some(function (p) { return same(p, pname); });
+}
+
+function vehiclesFor(pname) {
+  return allClusters.filter(function (c) { return c.type === 'Vehicle' && usedBy(c, pname); });
+}
+
+var clusterAll = [];
+// Fill the cluster list, showing only the clusters that match the search box
+function renderClusterOptions() {
+  var cl = document.getElementById('cluster');
+  var q = document.getElementById('clSearch').value.trim().toLowerCase();
+  var keep = cl.value;
+  var hits = clusterAll.filter(function (c) { return (!q || c.label.toLowerCase().indexOf(q) > -1) && !countedInfo.locked[c.value] && !countedInfo.final[c.value]; });
+  cl.innerHTML = '<option value="">Select cluster / zone</option>';
+  hits.forEach(function (c) {
+    var mk = clusterMark(c.value);
+    var o = document.createElement('option'); o.value = c.value; o.textContent = c.label + (mk ? '  —  ' + mk : ''); cl.appendChild(o);
+  });
+  var note = document.getElementById('clFound');
+  if (!q) { note.textContent = ''; }
+  else if (!hits.length) { note.textContent = 'No cluster matches "' + document.getElementById('clSearch').value.trim() + '".'; }
+  else { note.textContent = hits.length + (hits.length === 1 ? ' cluster found.' : ' clusters found.'); }
+  // Matches pop up under the box as the counter types; tap one to choose it
+  var box = document.getElementById('clHits');
+  box.innerHTML = '';
+  if (q && hits.length) {
+    hits.slice(0, 8).forEach(function (c) {
+      var b = document.createElement('button'); b.type = 'button';
+      var i = c.label.toLowerCase().indexOf(q);
+      b.innerHTML = i < 0 ? esc(c.label) : esc(c.label.slice(0, i)) + '<mark>' + esc(c.label.slice(i, i + q.length)) + '</mark>' + esc(c.label.slice(i + q.length));
+      var mk2 = clusterMark(c.value);
+      if (mk2) b.innerHTML += ' <small style="color:#b45309;font-weight:bold">' + esc(mk2) + '</small>';
+      b.onclick = function () { pickHit(c.value); };
+      box.appendChild(b);
+    });
+    box.classList.remove('hidden');
+  } else { box.classList.add('hidden'); }
+  if (q && hits.length === 1) cl.value = hits[0].value;
+  else if (keep && hits.some(function (c) { return c.value === keep; })) cl.value = keep;
+}
+function pickHit(v) {
+  document.getElementById('clSearch').value = '';
+  renderClusterOptions();
+  var cl = document.getElementById('cluster');
+  cl.value = v;
+  cl.dispatchEvent(new Event('change', { bubbles: true }));
+  document.getElementById('clHits').classList.add('hidden');
+}
+// Make sure a cluster can be chosen even when the search box has hidden it
+function setCluster(n) {
+  var box = document.getElementById('clSearch');
+  if (box.value) { box.value = ''; renderClusterOptions(); }
+  var sel = document.getElementById('cluster');
+  sel.value = n;
+}
+
+function programmeChanged() {
+  var pname = document.getElementById('programme').value;
+  var svc = document.getElementById('service');
+  var cl = document.getElementById('cluster');
+  svc.innerHTML = '<option value="">Select session</option>';
+  svc.removeAttribute('data-open');
+  cl.innerHTML = '<option value="">Select cluster / zone</option>';
+  document.getElementById('sessionBox').classList.remove('hidden');
+  if (!pname) { cl.innerHTML = '<option value="">Select programme first</option>'; return; }
+
+  var prog = programmes.filter(function (p) { return p.name === pname; })[0];
+  if (prog) {
+    prog.sessions.forEach(function (s) {
+      var o = document.createElement('option'); o.value = s; o.textContent = s; svc.appendChild(o);
+    });
+    if (prog.sessions.length === 1) {
+      svc.value = prog.sessions[0];
+      document.getElementById('sessionBox').classList.add('hidden');
+    }
+  }
+
+  clusterAll = [];
+  allClusters.filter(function (c) {
+    return c.type !== 'Vehicle' && usedBy(c, pname);
+  }).forEach(function (c) { clusterAll.push({ value: c.name, label: c.name }); });
+  if (vehiclesFor(pname).length) clusterAll.push({ value: VEH, label: 'Vehicles (cars, buses, bikes)' });
+  document.getElementById('clSearch').value = '';
+  renderClusterOptions();
+  try { localStorage.setItem('att_prog', pname); } catch (e) {}
+  document.getElementById('practiceBar').classList.toggle('hidden', !/practice/i.test(pname));
+  renderMine();
+  refreshCounted();
+  limitSessionsNow();
+  checkRules();   // warn at once if the remembered team or the session is not allowed
+}
+
+function show(id, text, ok) {
+  document.getElementById(id).innerHTML = '<div class="msg ' + (ok ? 'ok' : 'err') + '">' + text + '</div>';
+}
+
+var chatTimer = null, chatSig = '';
+function renderThread(items) {
+  var sig = JSON.stringify(items.map(function (x) { return x.at; }));
+  if (sig === chatSig) return;
+  chatSig = sig;
+  var box = document.getElementById('chatThread');
+  var h = '';
+  items.forEach(function (x) {
+    var mine = x.f === 'c';
+    h += '<div style="margin:4px 0;text-align:' + (mine ? 'right' : 'left') + '"><span style="display:inline-block;max-width:85%;padding:8px 10px;border-radius:12px;font-size:15px;text-align:left;background:' +
+         (mine ? '#e8f0fe' : '#f3e8fd') + '">' + (mine ? '' : '<small style="display:block;color:#6a1b9a">Supervisor</small>') + esc(x.t) + '</span></div>';
+  });
+  box.innerHTML = h;
+  box.scrollTop = box.scrollHeight;
+}
+function pollThread() {
+  var name = document.getElementById('counter').value.trim();
+  if (!name || document.getElementById('chatPop').classList.contains('hidden')) return;
+  google.script.run.withSuccessHandler(function (r) { if (r && r.ok) renderThread(r.items); })
+    .withFailureHandler(function () {}).getThread(name);
+}
+function closeChat() {
+  document.getElementById('chatPop').classList.add('hidden');
+  if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+}
+function openChat() {
+  var name = document.getElementById('counter').value.trim();
+  document.getElementById('chatMsg').textContent = '';
+  document.getElementById('chatSend').disabled = false;
+  document.getElementById('chatPop').classList.remove('hidden');
+  chatSig = ''; document.getElementById('chatThread').innerHTML = '';
+  pollThread();
+  if (chatTimer) clearInterval(chatTimer);
+  chatTimer = setInterval(pollThread, 6000);   // only while the chat is open
+  if (!name) document.getElementById('chatMsg').textContent = 'Please type your name on the first screen first, so the supervisor knows who you are.';
+  setTimeout(function () { document.getElementById('chatText').focus(); }, 100);
+}
+function sendChat() {
+  var name = document.getElementById('counter').value.trim();
+  var t = document.getElementById('chatText').value.trim();
+  var m = document.getElementById('chatMsg');
+  if (!name) { m.textContent = 'Please type your name on the first screen first.'; return; }
+  if (!t) { m.textContent = 'Type your message first.'; return; }
+  var b = document.getElementById('chatSend');
+  b.disabled = true; m.textContent = 'Sending...';
+  var onCount = !document.getElementById('count').classList.contains('hidden');
+  google.script.run.withSuccessHandler(function (r) {
+    b.disabled = false;
+    if (r && r.ok) {
+      document.getElementById('chatText').value = '';
+      m.textContent = 'Sent.';
+      pollThread();
+    } else m.textContent = (r && r.message) || 'Could not send.';
+  }).withFailureHandler(function () {
+    b.disabled = false; m.textContent = 'No signal. Your message was not sent. Try again when the signal returns.';
+  }).sendToSupervisor({
+    name: name, phone: document.getElementById('phone').value.trim(),
+    programme: document.getElementById('programme').value, service: document.getElementById('service').value,
+    team: document.getElementById('team').value, cluster: onCount ? curName() : document.getElementById('cluster').value,
+    text: t });
+}
+
+function showPopup(title, text) {
+  popupAction = null;
+  document.getElementById('popup').classList.remove('blue');
+  document.getElementById('popupTitle').textContent = title;
+  document.getElementById('popupText').textContent = text;
+  document.getElementById('popupOk').textContent = 'OK';
+  document.getElementById('popupCancel').classList.add('hidden');
+  document.getElementById('popup').classList.remove('hidden');
+}
+
+function askPopup(title, text, yesLabel, noLabel, onYes) {
+  popupAction = onYes;
+  document.getElementById('popup').classList.remove('blue');
+  document.getElementById('popupTitle').textContent = title;
+  document.getElementById('popupText').textContent = text;
+  document.getElementById('popupOk').textContent = yesLabel;
+  document.getElementById('popupCancel').textContent = noLabel;
+  document.getElementById('popupCancel').classList.remove('hidden');
+  document.getElementById('popup').classList.remove('hidden');
+}
+
+// Blue popup that shows HTML (the review before submitting)
+function askReview(title, html, yesLabel, onYes) {
+  popupAction = onYes;
+  document.getElementById('popup').classList.add('blue');
+  document.getElementById('popupTitle').textContent = title;
+  document.getElementById('popupText').innerHTML = html;
+  document.getElementById('popupOk').textContent = yesLabel;
+  document.getElementById('popupCancel').textContent = 'Go back';
+  document.getElementById('popupCancel').classList.remove('hidden');
+  document.getElementById('popup').classList.remove('hidden');
+}
+
+function popupYes() {
+  var action = popupAction;
+  closePopup();
+  if (action) action();
+}
+
+function closePopup() {
+  popupAction = null;
+  document.getElementById('popup').classList.add('hidden');
+}
+
+// A red field turns normal as soon as the counter fills it in
+['input', 'change'].forEach(function (ev) {
+  document.addEventListener(ev, function (e) { if (e.target && e.target.classList) e.target.classList.remove('bad'); });
+});
+
+// After a submit the numbers screen clears: only the message and the Next / Previous / Change buttons stay
+var CLEAR_IDS = ['gridBox', 'vehBox', 'infoBar', 'recountBox', 'progLine'];
+// Gentle reminder: a cluster that has been started (numbers typed) but not submitted after 30 minutes
+var REMIND_MIN = 30, remindTimer = null, remindAt = 0, remindDirty = false;
+function remindStart() { remindStop(); remindAt = Date.now(); remindDirty = false; remindTimer = setInterval(remindCheck, 60000); }
+function remindStop() { if (remindTimer) { clearInterval(remindTimer); remindTimer = null; } remindDirty = false; document.getElementById('remindBar').classList.add('hidden'); }
+function remindOk() { document.getElementById('remindBar').classList.add('hidden'); remindAt = Date.now(); }
+function remindCheck() {
+  if (!remindTimer || !remindDirty || Date.now() - remindAt < REMIND_MIN * 60000) return;
+  var el = document.getElementById('clName');
+  var nm = (el && el.firstChild && el.firstChild.nodeValue) || 'this cluster';
+  document.getElementById('remindText').textContent = 'You started ' + nm.trim() + ' a while ago and have not submitted it yet. When you have finished counting, tap Submit.';
+  document.getElementById('remindBar').classList.remove('hidden');
+}
+document.addEventListener('input', function (e) { if (remindTimer && e.target && e.target.closest && e.target.closest('#gridBox, #vehBox')) remindDirty = true; });
+function setSubmitted(on) {
+  if (on) remindStop();
+  CLEAR_IDS.forEach(function (id) { var e = document.getElementById(id); if (e) e.classList.toggle('cleared', !!on); });
+  if (on) window.scrollTo(0, 0);
+}
+function startCounting() {
+  var name = document.getElementById('counter').value.trim();
+  var phone = document.getElementById('phone').value.trim();
+  var programme = document.getElementById('programme').value;
+  var service = document.getElementById('service').value;
+  var team = document.getElementById('team').value;
+  var cname = document.getElementById('cluster').value;
+  var canon = canonPerson(name);
+  if (canon) {
+    name = canon.name; document.getElementById('counter').value = name;
+    if (!phone && canon.phone) { phone = canon.phone; document.getElementById('phone').value = phone; }
+  }
+  var need = [['counter', 'your name', name], ['phone', 'your phone number', phone], ['programme', 'the programme', programme],
+              ['service', 'the session', service], ['team', 'your team', team], ['cluster', 'the cluster', cname]]
+    .filter(function (f) { return !f[2]; });
+  document.querySelectorAll('.bad').forEach(function (e) { e.classList.remove('bad'); });
+  if (need.length) {
+    need.forEach(function (f) { document.getElementById(f[0]).classList.add('bad'); });
+    var first = document.getElementById(need[0][0]);
+    try { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); first.focus({ preventScroll: true }); } catch (e) {}
+    show('setupMsg', 'Please fill in the fields marked in red: ' + need.map(function (f) { return f[1]; }).join(', ') + '.', false);
+    return;
+  }
+  if (!startChecked) {
+    checkRules(function (ok) { if (ok) { startChecked = true; startCounting(); startChecked = false; } });
+    return;
+  }
+  try {
+    localStorage.setItem('att_name', name); localStorage.setItem('att_phone', phone);
+    localStorage.setItem('att_team', team);
+  } catch (e) {}
+  cancelAuto();
+  document.getElementById('recountBox').classList.add('hidden');
+  document.getElementById('nextBox').classList.add('hidden');
+  document.getElementById('nextNote').classList.add('hidden');
+  setFinalState(false);
+  setRuleState(null);
+  onVeh = (cname === VEH);
+  keepAwake();
+
+  var head = programme + ' — ' + service + ' — ' + team;
+  setSubmitted(false);
+  remindStart();
+  document.getElementById('setup').classList.add('hidden');
+  document.getElementById('count').classList.remove('hidden');
+  document.getElementById('setupMsg').innerHTML = '';
+  document.getElementById('countMsg').innerHTML = '';
+
+  // Vehicles screen
+  if (cname === VEH) {
+    current = null;
+    vehicleList = vehiclesFor(programme);
+    var f = '';
+    vehicleList.forEach(function (v, i) {
+      f += '<div class="vrow"><span>' + esc(v.name) + '</span>' +
+           '<input id="veh' + i + '" type="number" inputmode="numeric" min="0" placeholder="0" onfocus="this.select()" oninput="vehUpdate()"></div>';
+    });
+    document.getElementById('vehFields').innerHTML = f;
+    vehUpdate();
+    document.getElementById('clName').innerHTML = 'Vehicles <span class="csub">(cars, buses, bikes)</span>';
+  document.getElementById('head').textContent = head;
+    document.getElementById('progLine').classList.add('hidden');
+    document.getElementById('gridBox').classList.add('hidden');
+    document.getElementById('vehBox').classList.remove('hidden');
+    renderMine();
+    showPrev();
+    checkRecount();
+    return;
+  }
+
+  // Cluster, zone or extra count: show every row
+  current = allClusters.filter(function (c) { return c.name === cname; })[0];
+  document.getElementById('vehBox').classList.add('hidden');
+  document.getElementById('gridBox').classList.remove('hidden');
+  document.getElementById('clName').innerHTML = esc(current.name) + ' <span class="csub">' +
+    (current.type === 'Seated' ? '(' + current.rows + ' rows x ' + current.seats + ' seats)' :
+      (current.type === 'Open' ? '(open zone)' : '(extra count, not in the attendance total)')) + '</span>';
+  document.getElementById('head').textContent = head;
+  document.getElementById('teensNote').classList.toggle('hidden', norm(current.name) !== TEENS_NAME);
+  buildGrid();
+  loadBaseline(false);
+  renderMine();
+  showPrev();
+  checkRecount();
+}
+
+// ---------- Next cluster (follows "My clusters" when the counter has chosen them) ----------
+function orderedOptions() {
+  return clusterAll.map(function (c) { return c.value; });
+}
+function curName() { return current ? current.name : (onVeh ? VEH : ''); }
+
+function nextClusterName() {
+  var cur = curName();
+  var mine = orderedMine();
+  if (mine.length) {
+    var done = loadDone(), n = mine.length, idx = mine.indexOf(cur);
+    for (var k = 1; k <= n; k++) {
+      var cand = mine[(idx + k + n) % n];
+      if (cand !== cur && done.indexOf(cand) === -1) return cand;
+    }
+    return '';
+  }
+  var all = orderedOptions(), i = all.indexOf(cur);
+  if (i < 0) return '';
+  for (var k = i + 1; k < all.length; k++) { if (!clusterMark(all[k])) return all[k]; }
+  return '';
+}
+function previousClusterName() {
+  var cur = curName();
+  var mine = orderedMine();
+  if (mine.length) {
+    var mi = mine.indexOf(cur);
+    if (mi > 0) return mine[mi - 1];
+    if (mi === 0) return '';
+  }
+  var all = orderedOptions(), i = all.indexOf(cur);
+  return i > 0 ? all[i - 1] : '';
+}
+// Shows the Previous button (always) and the Next button (only after a successful Submit)
+function showPrev() {
+  var p = previousClusterName();
+  var pb = document.getElementById('prevBtn');
+  document.getElementById('nextBtn').classList.add('hidden');
+  if (p) {
+    pb.textContent = '←  Previous: ' + (p === VEH ? 'Vehicles' : p);
+    pb.classList.remove('hidden');
+    document.getElementById('nextBox').classList.remove('hidden');
+  } else {
+    pb.classList.add('hidden');
+  }
+}
+function showNext() {
+  var n = nextClusterName();
+  var box = document.getElementById('nextBox');
+  var btn = document.getElementById('nextBtn'), note = document.getElementById('nextNote');
+  note.classList.add('hidden');
+  var mine = orderedMine();
+  var p = previousClusterName();
+  var pb = document.getElementById('prevBtn');
+  if (p) { pb.textContent = '←  Previous: ' + (p === VEH ? 'Vehicles' : p); pb.classList.remove('hidden'); }
+  else pb.classList.add('hidden');
+  if (!n) {
+    btn.classList.add('hidden');
+    if (mine.length) {
+      note.textContent = 'You have finished all your clusters. Thank you!';
+      note.classList.remove('hidden');
+      box.classList.remove('hidden');
+    } else if (p) {
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+    }
+    return;
+  }
+  var left = 0;
+  if (mine.length) { var dn = loadDone(); mine.forEach(function (m) { if (dn.indexOf(m) === -1 && m !== curName()) left++; }); }
+  btn.textContent = 'Next: ' + (n === VEH ? 'Vehicles' : n) + '  →' + (mine.length ? '  (' + left + ' left)' : '');
+  btn.classList.remove('hidden');
+  box.classList.remove('hidden');
+}
+function goPrev() {
+  var n = previousClusterName();
+  if (!n) return;
+  cancelAuto();
+  setCluster(n);
+  document.getElementById('countMsg').innerHTML = '';
+  startCounting();
+  window.scrollTo(0, 0);
+}
+function goNext() {
+  var n = nextClusterName();
+  if (!n) return;
+  cancelAuto();
+  setCluster(n);
+  document.getElementById('countMsg').innerHTML = '';
+  startCounting();
+  window.scrollTo(0, 0);
+}
+
+// Automatic move to the next cluster, with a 3 second chance to stay
+function scheduleAuto() {
+  cancelAuto();
+  var n = nextClusterName();
+  if (!n) return;
+  var left = 3;
+  function tick() {
+    if (left <= 0) { autoTimer = null; goNext(); return; }
+    document.getElementById('autoNote').innerHTML = 'Going to <b>' + esc(n === VEH ? 'Vehicles' : n) + '</b> in ' + left +
+      '... <button class="secondary" style="width:auto;padding:6px 12px;margin:0" onclick="cancelAuto()">Stay here</button>';
+    left--;
+    autoTimer = setTimeout(tick, 1000);
+  }
+  tick();
+}
+function cancelAuto() {
+  if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+  var an = document.getElementById('autoNote');
+  if (an) an.innerHTML = '';
+}
+function saveAuto() {
+  try { localStorage.setItem('att_auto', document.getElementById('autoNext').checked ? '1' : '0'); } catch (e) {}
+}
+function autoOn() { return document.getElementById('autoNext').checked; }
+
+// ---------- My clusters ----------
+function mineKey() { return 'att_mine2|' + document.getElementById('programme').value; }
+function loadMine() {
+  return [];   // 'My clusters' was removed: Next now follows the cluster list and skips clusters already counted
+}
+function orderedMine() {
+  var mine = loadMine(), out = [];
+  orderedOptions().forEach(function (n) { if (mine.indexOf(n) > -1) out.push(n); });
+  return out;
+}
+function doneKey() {
+  return 'att_done2|' + todayKey + '|' + document.getElementById('programme').value + '|' +
+    document.getElementById('service').value + '|' + document.getElementById('team').value;
+}
+function loadDone() {
+  try { var s = localStorage.getItem(doneKey()); return s ? JSON.parse(s) : []; } catch (e) { return []; }
+}
+function markDone(name) {
+  var d = loadDone();
+  if (d.indexOf(name) === -1) d.push(name);
+  try {
+    localStorage.setItem(doneKey(), JSON.stringify(d));
+    // tidy up other days
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('att_done2|') === 0 && k.indexOf('att_done2|' + todayKey + '|') !== 0) localStorage.removeItem(k);
+    }
+  } catch (e) {}
+  renderMine();
+}
+function clusterComplete() {
+  if (!current || current.type !== 'Seated') return true;
+  for (var r = 1; r <= rowsN; r++) if (readRow(r).blank) return false;
+  return true;
+}
+function chipHtml(n, done, cur) {
+  return '<span class="chip' + (done ? ' done' : '') + (cur ? ' cur' : '') + '" data-c="' + esc(n) + '" onclick="chipTap(this)">' +
+    (done ? '&#10003; ' : '') + esc(n === VEH ? 'Vehicles' : n) + '</span>';
+}
+function renderMine() { /* My clusters removed */ }
+function chipTap(el) {
+  var n = el.getAttribute('data-c');
+  var onCount = !document.getElementById('count').classList.contains('hidden');
+  if (onCount) {
+    if (n === curName()) return;
+    if (current && document.getElementById('gridBody').querySelector('tr.dirty')) {
+      askPopup('Numbers not submitted', 'You have numbers on this cluster that are not submitted. They stay on this phone as a draft. Leave anyway?',
+        'Leave', 'Stay here', function () { jumpTo(n); });
+      return;
+    }
+  }
+  jumpTo(n);
+}
+function jumpTo(n) {
+  cancelAuto();
+  setCluster(n);
+  document.getElementById('countMsg').innerHTML = '';
+  startCounting();
+  window.scrollTo(0, 0);
+}
+function openMine() {
+  if (!document.getElementById('programme').value) { show('setupMsg', 'Choose the programme first.', false); return; }
+  var mine = loadMine(), h = '';
+  orderedOptions().forEach(function (n, i) {
+    h += '<label><input type="checkbox" id="mc' + i + '" data-c="' + esc(n) + '"' + (mine.indexOf(n) > -1 ? ' checked' : '') + '> ' +
+      esc(n === VEH ? 'Vehicles (cars, buses, bikes)' : n) + '</label>';
+  });
+  document.getElementById('mineList').innerHTML = h || '<div class="note" style="padding:10px">No clusters for this programme.</div>';
+  document.getElementById('mineSearch').value = '';
+  document.getElementById('minePop').classList.remove('hidden');
+}
+function filterMine() {
+  var q = document.getElementById('mineSearch').value.trim().toLowerCase();
+  var rows = document.getElementById('mineList').getElementsByTagName('label');
+  for (var i = 0; i < rows.length; i++) {
+    rows[i].style.display = (!q || rows[i].textContent.toLowerCase().indexOf(q) > -1) ? '' : 'none';
+  }
+}
+function saveMinePop() {
+  var list = [], boxes = document.getElementById('mineList').getElementsByTagName('input');
+  for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) list.push(boxes[i].getAttribute('data-c'));
+  try { localStorage.setItem(mineKey(), JSON.stringify(list)); } catch (e) {}
+  closeMinePop();
+  renderMine();
+}
+function clearMinePop() {
+  var boxes = document.getElementById('mineList').getElementsByTagName('input');
+  for (var i = 0; i < boxes.length; i++) boxes[i].checked = false;
+}
+function closeMinePop() { document.getElementById('minePop').classList.add('hidden'); }
+
+// ---------- Clusters already counted by this team (shown in the cluster list) ----------
+var countedInfo = { counted: {}, locked: {}, final: {} }, countedSig = '';
+function countedMe() { return document.getElementById('counter').value.trim().toLowerCase(); }
+// Is something for this cluster still waiting on this phone for a signal?
+function queuedFor(v) {
+  var p = document.getElementById('programme').value, s = document.getElementById('service').value, tm = document.getElementById('team').value;
+  return qLoad().some(function (it) {
+    var pl = it.payload || {};
+    if (pl.programme !== p || pl.service !== s || pl.team !== tm) return false;
+    return v === VEH ? it.kind === 'veh' : (it.kind === 'cluster' && pl.cluster === v);
+  });
+}
+function clusterMark(v) {
+  if (!v) return '';
+  if (queuedFor(v)) return '\u23F3 waiting to send';
+  var done = loadDone().indexOf(v) > -1;
+  if (v === VEH) return done ? '✔ done' : '';
+  if (countedInfo.locked[v]) return 'LOCKED for your team';
+  if (countedInfo.final[v]) return 'FINAL';
+  var c = countedInfo.counted[v];
+  if (!c && !done) return '';
+  var who = 'you';
+  if (c && c.names && c.names.length) {
+    var me = countedMe(), mine = c.names.filter(function (n) { return String(n).trim().toLowerCase() === me; }).length > 0;
+    var others = c.names.length - (mine ? 1 : 0);
+    if (mine) who = others > 0 ? 'you + ' + others + ' more' : 'you';
+    else who = c.names[0] + (c.names.length > 1 ? ' + ' + (c.names.length - 1) + ' more' : '');
+  }
+  var partial = false;
+  if (c) {
+    var cl = allClusters.filter(function (x) { return x.name === v; })[0];
+    if (cl && cl.type === 'Seated' && Number(c.rows) < Number(cl.rows)) partial = true;
+  }
+  return (partial ? 'partly counted by ' : '✔ counted by ') + who;
+}
+function refreshCounted() {
+  var p = document.getElementById('programme').value, s = document.getElementById('service').value,
+      t = document.getElementById('team').value;
+  if (!p || !s || !t) {
+    if (countedSig !== '') { countedInfo = { counted: {}, locked: {}, final: {} }; countedSig = ''; renderClusterOptions(); }
+    return;
+  }
+  var key = p + '|' + s + '|' + t;
+  google.script.run.withSuccessHandler(function (r) {
+    var nowKey = document.getElementById('programme').value + '|' + document.getElementById('service').value + '|' + document.getElementById('team').value;
+    if (nowKey !== key || !r || !r.counted) return;
+    var toMap = function (a) { var m = {}; (a || []).forEach(function (n) { m[n] = true; }); return m; };
+    var sig = JSON.stringify([key, r.counted, r.locked, r.final]);
+    if (sig === countedSig) return;               // nothing changed: leave the open list alone
+    countedSig = sig;
+    countedInfo = { counted: r.counted, locked: toMap(r.locked), final: toMap(r.final) };
+    renderClusterOptions();
+  }).withFailureHandler(function () {}).getCountedClusters(p, s, t);
+}
+// Start button on the first screen: warn before a cluster is counted again
+// Who counted this cluster: 'you', or the names, as a short phrase
+function countedBy(v) {
+  var c = countedInfo.counted[v], me = countedMe();
+  if (!c || !c.names || !c.names.length) return 'you';
+  var mine = c.names.filter(function (n) { return String(n).trim().toLowerCase() === me; }).length > 0;
+  var others = c.names.filter(function (n) { return String(n).trim().toLowerCase() !== me; });
+  if (mine && !others.length) return 'you';
+  if (mine) return 'you and ' + others.join(', ');
+  return others.join(', ');
+}
+function startFromSetup() {
+  var cn = document.getElementById('cluster').value;
+  if (cn && cn !== VEH) {
+    if (countedInfo.locked[cn]) {
+      show('setupMsg', cn + ' is locked for your team by the supervisor. Ask the supervisor to reopen it, or choose another cluster.', false);
+      return;
+    }
+    var mk = clusterMark(cn);
+    if (mk && mk.charAt(0) === '\u23F3') {
+      askPopup('Waiting to send', cn + ' was already counted on this phone. Its numbers are waiting for a signal and will send by themselves. Open it only to correct a number. Do not count it again.',
+        'Open to correct', 'Choose another', function () { startCounting(); });
+      return;
+    }
+    if (mk && (mk.charAt(0) === '\u2714' || mk.indexOf('partly') === 0)) {   // counted by someone on this team
+      var partly = mk.indexOf('partly') === 0;
+      askPopup('Already counted by ' + countedBy(cn),
+        cn + ' has ' + (partly ? 'been partly counted' : 'already been counted') + ' by ' + countedBy(cn) + ' for your team today. ' +
+        'You do not need to count it again. If a number is wrong' + (partly ? ' or some rows are still missing' : '') + ', tap "Open to make changes".',
+        'Open to make changes', 'Choose another', function () { startCounting(); });
+      return;
+    }
+  }
+  startCounting();
+}
+// Update the list when something starts or stops waiting for a signal
+var lastQSig = '';
+setInterval(function () {
+  var s = JSON.stringify(qLoad().map(function (x) { return x.id; }));
+  if (s !== lastQSig) { lastQSig = s; renderClusterOptions(); }
+}, 2000);
+document.getElementById('service').addEventListener('change', refreshCounted);
+document.getElementById('team').addEventListener('change', refreshCounted);
+setInterval(function () {
+  if (!document.getElementById('setup').classList.contains('hidden') && !document.hidden) { refreshCounted(); limitSessionsNow(); }
+}, 60000);
+
+// ---------- Names seen before ----------
+function canonPerson(name) {
+  var k = String(name).trim().toLowerCase();
+  for (var i = 0; i < people.length; i++) if (people[i].name.toLowerCase() === k) return people[i];
+  return null;
+}
+function nameChosen() {
+  var c = canonPerson(document.getElementById('counter').value);
+  if (!c) return;
+  document.getElementById('counter').value = c.name;
+  if (!document.getElementById('phone').value.trim() && c.phone) document.getElementById('phone').value = c.phone;
+}
+
+function vehUpdate() {
+  var t = 0;
+  vehicleList.forEach(function (v, i) {
+    t += Math.max(0, parseInt(document.getElementById('veh' + i).value) || 0);
+  });
+  document.getElementById('vehTotal').textContent = t;
+}
+
+function backToSetup() {
+  cancelAuto();
+  current = null;
+  onVeh = false;
+  releaseAwake();
+  document.getElementById('nextBox').classList.add('hidden');
+  document.getElementById('recountBox').classList.add('hidden');
+  document.getElementById('count').classList.add('hidden');
+  document.getElementById('setup').classList.remove('hidden');
+  renderMine();
+  refreshCounted();
+}
+
+// ---------- The grid ----------
+function buildGrid() {
+  var seated = current.type === 'Seated';
+  rowsN = seated ? current.rows : 1;
+  var h = '';
+  for (var r = 1; r <= rowsN; r++) {
+    h += '<tr id="gr' + r + '"><td class="rn">' + (seated ? r : 'All') + '</td>';
+    for (var fi = 0; fi < 3; fi++) {
+      h += '<td><input id="g' + r + '_' + fi + '" type="number" inputmode="numeric" min="0" enterkeyhint="next"' +
+           ' onfocus="this.select()" oninput="gridInput()" onkeydown="gridKey(event,' + r + ',' + fi + ')"></td>';
+    }
+    h += '<td class="rt" id="rt' + r + '"></td></tr>';
+  }
+  document.getElementById('gridBody').innerHTML = h;
+}
+
+function gridKey(ev, r, fi) {
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault();
+  var nfi = fi + 1, nr = r;
+  if (nfi > 2) { nfi = 0; nr = r + 1; }
+  var el = document.getElementById('g' + nr + '_' + nfi);
+  if (el) el.focus(); else ev.target.blur();
+}
+
+function cellVal(r, fi) { return document.getElementById('g' + r + '_' + fi).value; }
+
+function fillRow(r, vals) {
+  for (var fi = 0; fi < 3; fi++) document.getElementById('g' + r + '_' + fi).value = vals[fi];
+}
+
+function readRow(r) {
+  var raw = [0, 1, 2].map(function (fi) { return String(cellVal(r, fi)).trim(); });
+  var n = raw.map(function (v) { return Math.max(0, parseInt(v) || 0); });
+  return {
+    blank: raw.every(function (v) { return v === ''; }),
+    male: n[0], female: n[1], children: n[2],
+    total: n[0] + n[1] + n[2]
+  };
+}
+
+function sameAsBase(r, x) {
+  var b = baseline[r];
+  if (!b) return false;
+  return b.male === x.male && b.female === x.female && b.children === x.children;
+}
+
+function setGridDisabled(flag) {
+  flag = flag || finalLocked || ruleLock;
+  var ins = document.getElementById('gridBody').getElementsByTagName('input');
+  for (var i = 0; i < ins.length; i++) ins[i].disabled = flag;
+  document.getElementById('submitBtn').disabled = flag;
+}
+
+// The supervisor marked this cluster FINAL (true) or reopened it (false)
+function setFinalState(on, teamOnly) {
+  finalLocked = !!on;
+  document.getElementById('finalTitle').textContent = teamOnly ? 'LOCKED FOR YOUR TEAM' : 'FINAL';
+  document.getElementById('finalText').textContent = teamOnly
+    ? 'The supervisor has locked this cluster for your team, so it can no longer be changed. Ask the supervisor to reopen it if a number is wrong.'
+    : 'The supervisor has locked this cluster, so it can no longer be changed. Ask the supervisor to reopen it if a number is wrong.';
+  document.getElementById('finalBox').classList.toggle('hidden', !on);
+  if (current) setGridDisabled(false);
+  document.getElementById('vehBtn').disabled = !!on && onVeh;
+}
+
+// The supervisor locked this session, or this team is not approved for it
+function setRuleState(r, silent) {
+  var team = document.getElementById('team').value;
+  var sess = document.getElementById('service').value;
+  var msg = '', title = '';
+  var prog = document.getElementById('programme').value;
+  if (r && r.lockedProgramme && prog && r.lockedProgramme !== prog) {
+    title = 'Programme closed'; msg = 'Counting today is limited to ' + r.lockedProgramme + '. ' + prog + ' is not open for counting. Go back and choose ' + r.lockedProgramme + '.';
+  } else if (r && r.locked) { title = 'Session locked'; msg = 'The supervisor has locked ' + sess + ', so it can no longer be counted. Ask the supervisor to unlock it if this is a mistake.'; }
+  else if (r && r.teams && r.teams.length && team && r.teams.indexOf(team) < 0) {
+    title = 'Team not approved';
+    msg = 'Only ' + r.teams.join(' and ') + ' may count ' + sess + '. Your team (' + team + ') is not approved by the supervisor for this session.';
+  }
+  ruleLock = !!msg;
+  document.getElementById('ruleTitle').textContent = title;
+  document.getElementById('ruleText').textContent = msg;
+  document.getElementById('ruleBox').classList.toggle('hidden', !msg);
+  if (current) setGridDisabled(false);
+  document.getElementById('submitBtn').disabled = ruleLock || finalLocked;
+  var vb = document.getElementById('vehBtn'); if (vb && onVeh) vb.disabled = ruleLock || finalLocked;
+}
+
+// Setup screen: ask the server for today's rule and warn at once when the choice is not allowed
+// Sessions the supervisor has locked are not listed
+function limitSessionsNow() {
+  var pname = document.getElementById('programme').value;
+  var prog = programmes.filter(function (p) { return p.name === pname; })[0];
+  if (prog) limitSessions(pname, prog.sessions);
+}
+function limitSessions(pname, sessions) {
+  if (!sessions || sessions.length < 2) return;
+  var pending = sessions.length, locked = {};
+  function done() {
+    if (--pending > 0) return;
+    if (document.getElementById('programme').value !== pname) return;
+    var svc = document.getElementById('service'), keep = svc.value;
+    var open = sessions.filter(function (s) { return !locked[s]; });
+    var sig = open.join('|'), curSig = svc.getAttribute('data-open');
+    if (curSig === sig || (curSig === null && open.length === sessions.length)) return;   // nothing changed
+    svc.setAttribute('data-open', sig);
+    svc.innerHTML = '<option value="">Select session</option>' + open.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
+    svc.value = open.indexOf(keep) > -1 ? keep : '';
+    if (open.length === 1) { svc.value = open[0]; }
+    document.getElementById('sessionBox').classList.toggle('hidden', open.length === 1);
+    refreshCounted(); checkRules();
+  }
+  sessions.forEach(function (s) {
+    google.script.run.withSuccessHandler(function (r) { if (r && r.locked) locked[s] = true; done(); })
+      .withFailureHandler(function () { done(); }).getSessionRule(pname, s);
+  });
+}
+// Only the teams the supervisor approved for this session are listed (all four when there is no limit)
+var ALL_TEAMS = ['Ordained Worker', 'Ushering', 'Protocol', 'Hospitality'];
+function limitTeams(allowed) {
+  var sel = document.getElementById('team'), keep = sel.value;
+  var list = (allowed && allowed.length && allowed.length < ALL_TEAMS.length) ? ALL_TEAMS.filter(function (n) { return allowed.indexOf(n) > -1; }) : ALL_TEAMS;
+  var sig = list.join('|');
+  if (sel.getAttribute('data-list') !== sig) {
+    sel.setAttribute('data-list', sig);
+    sel.innerHTML = '<option value="">Select team</option>' + list.map(function (n) { return '<option>' + n + '</option>'; }).join('');
+    sel.value = list.indexOf(keep) > -1 ? keep : '';
+  }
+  if (!sel.value && list.length === 1) { sel.value = list[0]; refreshCounted(); }   // only one team allowed: choose it for them
+}
+function checkRules(done) {
+  var prog = document.getElementById('programme').value;
+  var sess = document.getElementById('service').value;
+  var team = document.getElementById('team').value;
+  if (!prog || !sess) { if (done) done(true); return; }
+  google.script.run.withSuccessHandler(function (r) {
+    r = r || {};
+    var cur = [document.getElementById('programme').value, document.getElementById('service').value, document.getElementById('team').value].join('|');
+    if (cur !== [prog, sess, team].join('|')) return;
+    limitTeams(r.teams);
+    if (r.locked) {
+      document.getElementById('service').classList.add('bad');
+      showPopup('Session locked', 'The supervisor has locked ' + sess + ', so it can no longer be counted. Choose another session, or ask the supervisor to unlock it if this is a mistake.');
+      if (done) done(false); return;
+    }
+    if (team && r.teams && r.teams.length && r.teams.indexOf(team) < 0) {
+      var t = document.getElementById('team'); t.value = ''; t.classList.add('bad');
+      showPopup('Team not approved', 'Only ' + r.teams.join(' and ') + ' may count ' + sess + '. The supervisor has not approved ' + team + ' for this session. Please choose ' + (r.teams.length > 1 ? 'one of the approved teams' : r.teams[0]) + ' as your team.');
+      if (done) done(false); return;
+    }
+    if (done) done(true);
+  }).withFailureHandler(function () { if (done) done(true); }).getSessionRule(prog, sess);
+}
+document.getElementById('team').addEventListener('change', function () { checkRules(); });
+document.getElementById('service').addEventListener('change', function () { checkRules(); });
+
+function gridInput() {
+  var tm = 0, tf = 0, tc = 0, counted = 0, draft = {};
+  var seated = current.type === 'Seated';
+  for (var r = 1; r <= rowsN; r++) {
+    var x = readRow(r);
+    var cls = '';
+    if (x.blank) {
+      document.getElementById('rt' + r).textContent = '';
+    } else {
+      document.getElementById('rt' + r).textContent = x.total;
+      counted++; tm += x.male; tf += x.female; tc += x.children;
+      if (baseline[r] && sameAsBase(r, x)) {
+        cls = 'saved';
+      } else {
+        cls = 'dirty';
+        draft[r] = [cellVal(r, 0), cellVal(r, 1), cellVal(r, 2)];
+      }
+      if (seated && current.seats && x.total > current.seats) cls += ' over';
+    }
+    document.getElementById('gr' + r).className = cls;
+  }
+  document.getElementById('tMale').textContent = tm;
+  document.getElementById('tFemale').textContent = tf;
+  document.getElementById('tChildren').textContent = tc;
+  document.getElementById('tAdult').textContent = tm + tf;
+  document.getElementById('clusterTotal').textContent = tm + tf + tc;
+  document.getElementById('rowsDone').textContent = counted;
+  var pl = document.getElementById('progLine');
+  if (seated) {
+    pl.textContent = counted + ' of ' + rowsN + ' rows counted';
+    pl.classList.remove('hidden');
+  } else {
+    pl.classList.add('hidden');
+  }
+  saveDraft(draft);
+}
+
+// ---------- Unsaved numbers are kept on the phone ----------
+function draftKey() {
+  return 'att_draft3|' + todayKey + '|' + document.getElementById('programme').value + '|' +
+    document.getElementById('service').value + '|' + document.getElementById('team').value + '|' + current.name;
+}
+function saveDraft(d) {
+  try {
+    if (Object.keys(d).length) localStorage.setItem(draftKey(), JSON.stringify(d));
+    else localStorage.removeItem(draftKey());
+  } catch (e) {}
+}
+function loadDraft() {
+  try { var s = localStorage.getItem(draftKey()); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+}
+
+// ---------- Rows this team has already saved today ----------
+// Banner: has someone on my team already counted this cluster?
+function loadInfo() {
+  var bar = document.getElementById('infoBar');
+  bar.classList.add('hidden');
+  var cl = current, nm = document.getElementById('counter').value.trim().toLowerCase();
+  google.script.run.withSuccessHandler(function (info) {
+    if (!current || current !== cl || !info || !info.counters || !info.counters.length) { if (current === cl) bar.classList.add('hidden'); return; }
+    var others = info.counters.filter(function (c) { return c.name.toLowerCase() !== nm; });
+    var mine = info.counters.filter(function (c) { return c.name.toLowerCase() === nm; });
+    var who = function (c) {
+      var ph = c.phone ? ' (' + esc(c.phone) + ')' : '';
+      return '<b>' + esc(c.name) + '</b>' + ph;
+    };
+    var h = '';
+    if (cl.multi) {
+      var lines = info.counters.map(function (c) {
+        return who(c) + ': ' + c.entries + (c.entries === 1 ? ' entry' : ' entries') + ', ' + c.people + ' people, last at ' + esc(c.time);
+      }).join('<br>');
+      h = '<b>Your team has already sent ' + info.entries + (info.entries === 1 ? ' entry' : ' entries') + ' (' + info.people +
+          ' people) for this zone.</b><br>' + lines +
+          '<br>Type only the people not sent yet. Each Submit adds a new entry, and it does not replace the earlier ones.';
+    } else if (others.length) {
+      var lines2 = others.map(function (c) {
+        return who(c) + ': ' + c.rows + (c.rows === 1 ? ' row' : ' rows') + ', last saved ' + esc(c.time);
+      }).join('<br>');
+      h = '<b>Already counted by ' + (mine.length ? 'you and ' : '') + others.map(function (c) { return esc(c.name); }).join(', ') + '.</b><br>' + lines2 +
+          '<br>The numbers are in green. To correct a row, change it and Submit. The old number is kept in the Corrections Log.' +
+          (mine.length ? '<br>You also saved ' + mine[0].rows + (mine[0].rows === 1 ? ' row' : ' rows') + ' here.' : '');
+    } else if (mine.length) {
+      h = '<b>Already counted by you.</b><br>You saved ' + mine[0].rows + (mine[0].rows === 1 ? ' row' : ' rows') + ' here, last at ' + esc(mine[0].time) +
+          '. If a number is wrong, change it and Submit.';
+    }
+    if (h) { bar.innerHTML = h; bar.classList.remove('hidden'); } else bar.classList.add('hidden');
+  }).withFailureHandler(function () {}).getClusterInfo(
+    document.getElementById('programme').value, document.getElementById('service').value, cl.name, document.getElementById('team').value);
+}
+
+function loadBaseline(afterSave) {
+  setGridDisabled(true);
+
+  function apply(rows) {
+    baseline = {};
+    var r;
+    for (r = 1; r <= rowsN; r++) fillRow(r, ['', '', '']);
+    Object.keys(rows).forEach(function (k) {
+      var n = parseInt(k);
+      if (n >= 1 && n <= rowsN) {
+        var b = rows[k];
+        baseline[n] = { male: b.male, female: b.female, children: b.children };
+        fillRow(n, [b.male, b.female, b.children]);
+      }
+    });
+    var restored = false;
+    if (!afterSave) {
+      var d = loadDraft();
+      if (d) {
+        Object.keys(d).forEach(function (k) {
+          var n = parseInt(k);
+          if (n >= 1 && n <= rowsN && d[k] && d[k].length === 3) { fillRow(n, d[k]); restored = true; }
+        });
+      }
+    }
+    setGridDisabled(false);
+    gridInput();
+    if (restored) show('countMsg', 'Your unsaved numbers from earlier were restored.', true);
+  }
+
+  loadInfo();
+  if (current.multi) { apply({}); return; }
+
+  google.script.run.withSuccessHandler(function (res) {
+    apply(res.rows || {});
+  }).withFailureHandler(function (e) {
+    if (afterSave) {
+      baseline = {};
+      for (var r = 1; r <= rowsN; r++) {
+        var x = readRow(r);
+        if (!x.blank) baseline[r] = { male: x.male, female: x.female, children: x.children };
+      }
+      setGridDisabled(false);
+      gridInput();
+    } else {
+      apply({});
+      showPopup('Could not load saved rows', 'Check your connection. Rows you saved earlier may not show. ' + e.message);
+    }
+  }).getClusterRows(
+    document.getElementById('programme').value,
+    document.getElementById('service').value,
+    current.name,
+    document.getElementById('team').value
+  );
+}
+
+// ---------- Submit ----------
+function submitCluster() {
+  var seated = current.type === 'Seated';
+  var entries = [], changed = [], over = [], empty = [], cleared = [], zeros = [];
+  for (var r = 1; r <= rowsN; r++) {
+    var x = readRow(r);
+    if (x.blank) {
+      if (baseline[r]) cleared.push(r); else empty.push(r);
+      continue;
+    }
+    if (baseline[r] && sameAsBase(r, x)) continue;
+    entries.push({ row: r, male: x.male, female: x.female, children: x.children });
+    if (baseline[r]) changed.push(r);
+    if (x.total === 0) zeros.push(r);
+    if (seated && current.seats && x.total > current.seats) over.push(r);
+  }
+  if (!entries.length) {
+    if (Object.keys(baseline).length && !cleared.length) {
+      askPopup('No changes were made', 'The numbers on this cluster are already saved and nothing was changed. Do you want to make changes, or select another programme / cluster?',
+        'Select another programme / cluster', 'Make changes', function () {
+          show('countMsg', 'Saved. No changes were made. Choose Next, Previous or Change programme / cluster.', true);
+          setSubmitted(true);
+          showNext();
+        });
+      return;
+    }
+    showPopup('Nothing to submit', 'There are no new or changed rows. Enter the numbers for at least one row.');
+    return;
+  }
+
+  // No review window: the totals under the grid already show the count, so Submit saves straight away
+  pendingEntries = entries;
+  doSubmitCluster();
+}
+
+function doSubmitCluster() {
+  var btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Saving...';
+
+  var payload = {
+    counter: document.getElementById('counter').value.trim(),
+    phone: document.getElementById('phone').value.trim(),
+    programme: document.getElementById('programme').value,
+    service: document.getElementById('service').value,
+    team: document.getElementById('team').value,
+    cc: getCC(),
+    cluster: current.name,
+    type: current.type,
+    multi: current.multi,
+    batchId: current.multi ? ('b' + Date.now() + Math.random().toString(36).slice(2, 8)) : '',
+    entries: pendingEntries
+  };
+
+  google.script.run.withSuccessHandler(function (res) {
+    btn.disabled = false; btn.textContent = 'Submit';
+    if (res.ok) {
+      var parts = [];
+      if (res.added) parts.push(res.added + ' saved');
+      if (res.corrected) parts.push(res.corrected + ' corrected');
+      if (!parts.length) parts.push('nothing changed');
+      show('countMsg', 'Saved: ' + parts.join(', ') + '. Cluster total: ' + res.total.total + '. To add or correct rows later, choose this cluster again with Change programme / cluster.', true);
+      setSubmitted(true);
+      feedback('ok');
+      var complete = clusterComplete();
+      loadBaseline(true);
+      checkRecount();
+      qFlush();
+      if (complete) markDone(current.name);
+      showNext();
+      if (complete && autoOn()) scheduleAuto();
+    } else if (res.needCode) {
+      qAdd({ id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6), kind: 'cluster',
+             key: ['cluster', payload.programme, payload.service, payload.team, payload.cluster].join('|'), payload: payload });
+      setSubmitted(true);
+      askCode('Your numbers are kept on this phone. Enter the counter code and they will be sent.');
+    } else if (res.sessionLocked || res.teamBlocked || res.programmeBlocked) {
+      setRuleState(res.programmeBlocked ? { lockedProgramme: res.locked } : res.sessionLocked ? { locked: true } : { teams: res.approved || [] });
+      showPopup(res.programmeBlocked ? 'Programme closed' : res.sessionLocked ? 'Session locked' : 'Team not approved', res.message);
+    } else if (res.final) {
+      setFinalState(true);
+      showPopup('This cluster is final', res.message);
+    } else {
+      showPopup('Not saved', res.message || 'Something went wrong.');
+    }
+  }).withFailureHandler(function (e) {
+    btn.disabled = false; btn.textContent = 'Submit';
+    // No signal: keep the numbers on this phone and send them again by itself
+    qAdd({ id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6), kind: 'cluster',
+           key: ['cluster', payload.programme, payload.service, payload.team, payload.cluster].join('|'),
+           payload: payload });
+    if (current.multi) {
+      for (var r = 1; r <= rowsN; r++) fillRow(r, ['', '', '']);
+      gridInput();
+    }
+    feedback('queued');
+    show('countMsg', 'No signal. Your numbers are kept on this phone and will be sent by themselves when the signal returns. Please keep the app open until they are sent.', false);
+    qFlush();
+    setSubmitted(true);
+    var completeQ = payload.multi || clusterComplete();
+    if (completeQ) markDone(current.name);
+    showNext();
+  }).saveCluster(payload);
+}
+
+function reviewVehicles() {
+  submitVehicles();
+}
+
+function submitVehicles(replace) {
+  var btn = document.getElementById('vehBtn');
+  var items = vehicleList.map(function (v, i) {
+    return { name: v.name, count: Math.max(0, parseInt(document.getElementById('veh' + i).value) || 0) };
+  });
+  btn.disabled = true; btn.textContent = 'Saving...';
+
+  var payload = {
+    counter: document.getElementById('counter').value.trim(),
+    phone: document.getElementById('phone').value.trim(),
+    programme: document.getElementById('programme').value,
+    service: document.getElementById('service').value,
+    team: document.getElementById('team').value,
+    cc: getCC(),
+    items: items,
+    replace: replace === true
+  };
+
+  google.script.run.withSuccessHandler(function (res) {
+    btn.disabled = false; btn.textContent = 'Submit vehicles';
+    if (res.ok) {
+      var vt = items.reduce(function (s, it) { return s + it.count; }, 0);
+      markDone(VEH);
+      showNext();
+      setSubmitted(true);
+      feedback('ok');
+      show('countMsg', 'Saved. ' + items.map(function (it) { return esc(it.name) + ': ' + it.count; }).join(', ') + ' (total ' + vt + ')', true);
+    } else if (res.needCode) {
+      qAdd({ id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6), kind: 'veh',
+             key: ['veh', payload.programme, payload.service, payload.team].join('|'), payload: payload });
+      setSubmitted(true);
+      askCode('Your vehicle numbers are kept on this phone. Enter the counter code and they will be sent.');
+    } else if (res.duplicate) {
+      document.getElementById('countMsg').innerHTML = '';
+      askPopup('Already counted',
+        'Your team already submitted: ' +
+        res.old.map(function (o) { return o.name + ' ' + o.total; }).join(', ') +
+        '. Replace with the new numbers?',
+        'Replace earlier entry', 'Go back', function () { submitVehicles(true); });
+    } else if (res.sessionLocked || res.teamBlocked || res.programmeBlocked) {
+      setRuleState(res.programmeBlocked ? { lockedProgramme: res.locked } : res.sessionLocked ? { locked: true } : { teams: res.approved || [] });
+      showPopup(res.programmeBlocked ? 'Programme closed' : res.sessionLocked ? 'Session locked' : 'Team not approved', res.message);
+    } else if (res.final) {
+      showPopup('Final', res.message);
+    } else {
+      showPopup('Not saved', res.message || 'Something went wrong.');
+    }
+  }).withFailureHandler(function (e) {
+    btn.disabled = false; btn.textContent = 'Submit vehicles';
+    qAdd({ id: 'q' + Date.now() + Math.random().toString(36).slice(2, 6), kind: 'veh',
+           key: ['veh', payload.programme, payload.service, payload.team].join('|'),
+           payload: payload });
+    show('countMsg', 'No signal. Your vehicle numbers are kept on this phone and will be sent by themselves when the signal returns. Please keep the app open until they are sent.', false);
+    qFlush();
+    markDone(VEH);
+    showNext();
+    setSubmitted(true);
+  }).saveVehicles(payload);
+}
+
+// ---------- Submissions waiting for a signal ----------
+function qLoad() {
+  try { var s = localStorage.getItem(QKEY); return s ? JSON.parse(s) : []; } catch (e) { return []; }
+}
+function qSave(q) {
+  try { localStorage.setItem(QKEY, JSON.stringify(q)); } catch (e) {}
+  qBanner(q);
+}
+function qBanner(q) {
+  var bar = document.getElementById('qbar');
+  if (!q.length) { bar.classList.add('hidden'); return; }
+  document.getElementById('qtext').textContent = q.length + (q.length === 1 ? ' submission is' : ' submissions are') +
+    ' waiting for a signal. Please keep the app open. They send by themselves when the signal returns.';
+  bar.classList.remove('hidden');
+}
+function qAdd(item) {
+  var q = qLoad();
+  var ex = null;
+  for (var i = 0; i < q.length; i++) {
+    if (q[i].key === item.key && q[i].id !== inflightId) { ex = q[i]; break; }
+  }
+  if (ex && item.kind === 'veh') {
+    ex.payload = item.payload;
+  } else if (ex && item.kind === 'cluster' && !item.payload.multi) {
+    // newest numbers for a row replace the older waiting ones
+    var rows = {};
+    item.payload.entries.forEach(function (e) { rows[String(e.row)] = true; });
+    ex.payload.entries = ex.payload.entries.filter(function (e) { return !rows[String(e.row)]; })
+      .concat(item.payload.entries);
+    ex.payload.counter = item.payload.counter;
+    ex.payload.phone = item.payload.phone;
+  } else {
+    q.push(item);
+  }
+  qSave(q);
+}
+// Safety net: the numbers still waiting on this phone, as plain text to send to the supervisor
+function qText() {
+  var q = qLoad();
+  var out = ['Unsent attendance counts', 'Counter: ' + document.getElementById('counter').value.trim() + ' ' + document.getElementById('phone').value.trim(),
+    'Written: ' + new Date().toLocaleString('en-GB'), ''];
+  q.forEach(function (it) {
+    var p = it.payload;
+    out.push(p.programme + ' | ' + p.service + ' | ' + p.team);
+    if (it.kind === 'veh') {
+      out.push('Vehicles: ' + p.items.map(function (x) { return x.name + ' ' + x.count; }).join(', '));
+    } else {
+      out.push('Cluster: ' + p.cluster);
+      p.entries.forEach(function (e) {
+        out.push('  Row ' + e.row + ': Male ' + e.male + ', Female ' + e.female + ', Children ' + e.children);
+      });
+    }
+    out.push('');
+  });
+  return out.join('\n');
+}
+function qShare() {
+  var text = qText();
+  function showBox() {
+    var t = document.getElementById('qtxt');
+    t.value = text;
+    document.getElementById('qshare').classList.remove('hidden');
+    t.focus(); t.select();
+  }
+  if (navigator.share) {
+    navigator.share({ title: 'Unsent attendance counts', text: text }).catch(function () { showBox(); });
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      show('countMsg', 'Copied. Paste it into a message to your supervisor.', true); showBox();
+    }, showBox);
+  } else {
+    showBox();
+  }
+}
+function qFlush() {
+  if (flushing) return;
+  var q = qLoad();
+  if (!q.length) return;
+  flushing = true;
+  var item = q[0];
+  inflightId = item.id;
+  var payload = item.payload;
+  if (item.kind === 'veh') payload.replace = true;
+  payload.cc = getCC();
+  var run = google.script.run
+    .withSuccessHandler(function (res) {
+      flushing = false; inflightId = '';
+      if (res && res.needCode) { askCode('The counter code is needed to send your waiting numbers.'); return; }
+      var rest = qLoad().filter(function (x) { return x.id !== item.id; });
+      qSave(rest);
+      if (res && res.ok) {
+        qApplied(item);
+        qFlush();
+      } else {
+        showPopup('Not saved', (res && res.message) || 'A waiting submission was refused.');
+      }
+    })
+    .withFailureHandler(function () {
+      flushing = false; inflightId = '';
+      qBanner(qLoad());
+    });
+  if (item.kind === 'veh') run.saveVehicles(payload); else run.saveCluster(payload);
+}
+// A waiting submission was sent: turn the rows green if its cluster is still on screen
+function qApplied(item) {
+  var p = item.payload;
+  var count = document.getElementById('count');
+  var here = !count.classList.contains('hidden');
+  if (item.kind === 'cluster' && here && current && !p.multi &&
+      p.programme === document.getElementById('programme').value &&
+      p.service === document.getElementById('service').value &&
+      p.team === document.getElementById('team').value && p.cluster === current.name) {
+    p.entries.forEach(function (e) {
+      baseline[e.row] = { male: e.male, female: e.female, children: e.children };
+    });
+    gridInput();
+    checkRecount();
+  }
+  if (here) show('countMsg', 'The numbers that were waiting for a signal have now been saved.', true);
+}
+
+
+// ---------- Hall map: see where each cluster sits ----------
+function hallInfo(name) {
+  var cl = allClusters.filter(function (x) { return x.name === name; })[0];
+  var sel = document.getElementById('cluster').value;
+  var o = { color: '#e2e8f0', chair: '#64748b', glow: name === sel || (current && current.name === name) };
+  if (!cl) return { color: '#f1f5f9', chair: '#cbd5e1', dim: true };
+  if (countedInfo.final[name]) { o.color = '#99f6e4'; o.chair = '#0f766e'; o.sub = 'FINAL'; }
+  else if (countedInfo.locked[name]) { o.color = '#fecaca'; o.chair = '#b91c1c'; o.sub = 'LOCKED'; }
+  else if (queuedFor(name)) { o.color = '#fed7aa'; o.chair = '#ea580c'; o.sub = 'waiting'; }
+  else {
+    var c = countedInfo.counted[name];
+    if (c) {
+      var partial = cl.type === 'Seated' && Number(c.rows) < Number(cl.rows);
+      o.color = partial ? '#fde68a' : '#bbf7d0'; o.chair = partial ? '#d97706' : '#16a34a'; o.sub = partial ? 'partly' : 'counted';
+    }
+  }
+  return o;
+}
+function openHall() {
+  var ov = HallView.openOverlay({
+    title: 'Hall map: tap a block. Drag to turn. Turn your phone sideways for a bigger map.',
+    info: hallInfo,
+    legend: function () { return '<span style="color:#64748b">&#9632;</span> not counted &nbsp;<span style="color:#16a34a">&#9632;</span> counted &nbsp;<span style="color:#d97706">&#9632;</span> partly &nbsp;<span style="color:#ea580c">&#9632;</span> waiting to send &nbsp;<span style="color:#0f766e">&#9632;</span> final &nbsp;<span style="color:#b91c1c">&#9632;</span> locked &nbsp;<span style="color:#1d4ed8">&#9632;</span> your cluster'; },
+    focus: document.getElementById('cluster').value || (current && current.name) || '',
+    onPick: function (name, sheet, close) {
+      var cl = allClusters.filter(function (x) { return x.name === name; })[0];
+      if (!cl) { sheet('<b>' + esc(name) + '</b><br><span style="color:#555">This block is not part of the programme chosen above.</span>'); return; }
+      var mk = clusterMark(name), blocked = countedInfo.locked[name] || countedInfo.final[name];
+      sheet('<b>' + esc(name) + '</b> &nbsp;<span style="color:#555">' + (cl.type === 'Seated' ? cl.rows + ' rows' : '') + '</span>' + (mk ? '<br><span style="color:#b45309">' + esc(mk) + '</span>' : '<br><span style="color:#555">Not counted yet.</span>') +
+        (blocked ? '' : '<br><button id="hvPick" style="margin-top:8px;width:100%;padding:12px;background:#1a73e8;color:#fff;font-weight:bold;border:0;border-radius:8px;font-size:16px">Count this cluster</button>'));
+      var b = document.getElementById('hvPick');
+      if (b) b.onclick = function () { pickHit(name); close(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    }
+  });
+  window._hallOv = ov;
+}
+
+// ---------- Counter code (only when the supervisor switches it on) ----------
+function getCC() { try { return localStorage.getItem('att_cc') || ''; } catch (e) { return ''; } }
+function askCode(note) {
+  var box = document.getElementById('ccBox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'ccBox';
+    box.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.55);z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px';
+    box.innerHTML = '<div style="background:#fff;border-radius:12px;padding:18px;max-width:380px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3)">' +
+      '<div style="font-weight:bold;font-size:18px;margin-bottom:6px">Counter code</div>' +
+      '<div id="ccNote" style="font-size:14px;color:#444;margin-bottom:10px"></div>' +
+      '<input id="ccIn" type="text" autocomplete="off" autocapitalize="off" style="width:100%;font-size:20px;padding:10px;box-sizing:border-box">' +
+      '<div id="ccErr" style="color:#c5221f;font-size:14px;min-height:20px;margin:6px 0"></div>' +
+      '<button id="ccOk" class="primary" onclick="ccTry()">Use this code</button></div>';
+    document.body.appendChild(box);
+  }
+  document.getElementById('ccNote').textContent = note || 'Ask your supervisor for the counter code.';
+  document.getElementById('ccErr').textContent = '';
+  box.style.display = 'flex';
+}
+function ccTry() {
+  var v = document.getElementById('ccIn').value.trim();
+  if (!v) { document.getElementById('ccErr').textContent = 'Type the code.'; return; }
+  var b = document.getElementById('ccOk'); b.disabled = true;
+  google.script.run.withSuccessHandler(function (r) {
+    b.disabled = false;
+    if (r && r.ok) {
+      try { localStorage.setItem('att_cc', v); } catch (e) {}
+      document.getElementById('ccBox').style.display = 'none';
+      document.getElementById('ccIn').value = '';
+      qFlush();
+    } else document.getElementById('ccErr').textContent = (r && r.message) || 'That code is not right.';
+  }).withFailureHandler(function () {
+    b.disabled = false;
+    document.getElementById('ccErr').textContent = 'No signal. Try again when the signal returns.';
+  }).checkCounterCode(v);
+}
+// Ask for the code at the start only if the supervisor switched it on and this phone does not have it yet
+function ccGate() {
+  if (getCC()) return;
+  google.script.run.withSuccessHandler(function (r) { if (r && r.needCode && !getCC()) askCode(); })
+    .withFailureHandler(function () {}).getCounterGate();
+}
+window.addEventListener('load', function () { setTimeout(ccGate, 1500); });
+
+// ---------- Small buzz and beep when a count is saved ----------
+function fbOn() { try { return localStorage.getItem('att_fb') !== '0'; } catch (e) { return true; } }
+function feedback(kind) {
+  if (!fbOn()) return;
+  try { if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? [70] : [60, 60, 60]); } catch (e) {}
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    var ac = window._ac || (window._ac = new AC()), o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = kind === 'ok' ? 880 : 440;
+    g.gain.value = 0.12; o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + (kind === 'ok' ? 0.15 : 0.28));
+  } catch (e) {}
+}
+
+// ---------- "Same as the row above" and the sound switch ----------
+var lastRowFocus = 0;
+function sameAsAbove() {
+  var r = lastRowFocus;
+  if (!r || r < 2) {                                   // no row chosen: use the first empty row under a filled one
+    r = 0;
+    for (var k = 2; k <= rowsN; k++) { if (readRow(k).blank && !readRow(k - 1).blank) { r = k; break; } }
+  }
+  if (!r || r < 2 || r > rowsN) { show('countMsg', 'Tap a row first, then tap this button to copy the row above it.', false); return; }
+  var src = r - 1;
+  while (src >= 1 && readRow(src).blank) src--;
+  if (src < 1) { show('countMsg', 'The rows above are empty.', false); return; }
+  fillRow(r, [cellVal(src, 0), cellVal(src, 1), cellVal(src, 2)]);
+  gridInput();
+  var nx = document.getElementById('g' + (r + 1) + '_0');
+  lastRowFocus = r + 1 <= rowsN ? r + 1 : 0;
+  if (nx) nx.focus();
+}
+function fbToggle(on) { try { localStorage.setItem('att_fb', on ? '1' : '0'); } catch (e) {} if (on) feedback('ok'); }
+window.addEventListener('load', function () {
+  var gb = document.getElementById('gridBody');
+  if (gb) gb.addEventListener('focusin', function (e) {
+    var m = /^g(\d+)_/.exec(e.target.id || ''); if (m) lastRowFocus = Number(m[1]);
+  });
+  var card = document.querySelector('.gridcard');
+  if (card && !document.getElementById('sameBtn')) {
+    var d = document.createElement('div');
+    d.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0';
+    d.innerHTML = '<button id="sameBtn" type="button" style="padding:8px 12px;font-size:14px;background:#e5e7eb;color:#111" onclick="sameAsAbove()">&#8593; Same as the row above</button>' +
+      '<label style="font-size:13px;color:#555"><input type="checkbox" id="fbChk" onchange="fbToggle(this.checked)"> Buzz and beep when saved</label>';
+    card.insertBefore(d, card.querySelector('table'));
+    document.getElementById('fbChk').checked = fbOn();
+  }
+});
+setInterval(qFlush, 15000);
+window.addEventListener('online', qFlush);
+
+// ---------- Messages from the supervisor: recount, FINAL lock, broadcast (one call every 45 seconds) ----------
+function checkRecount() {
+  var box = document.getElementById('recountBox');
+  var cn = curName();
+  if (!cn) { box.classList.add('hidden'); return; }
+  google.script.run.withSuccessHandler(function (r) {
+    if (curName() !== cn) return;
+    if (!r) return;
+    if (!onVeh) setFinalState(!!r.final || !!r.teamLocked, !!r.teamLocked && !r.final);
+    var wasRule = ruleLock;
+    setRuleState({ locked: !!r.locked, teams: r.teams || [], lockedProgramme: r.lockedProgramme || '' });
+    if (ruleLock && !wasRule) showPopup(document.getElementById('ruleTitle').textContent, document.getElementById('ruleText').textContent);
+    showBroadcast(r.broadcast);
+    showDirect(r.direct);
+    if (r.open && !r.final && !r.teamLocked && current) {
+      box.innerHTML = '<b>Recount requested</b><br>The supervisor asks you to recount <b>' + esc(current.name) +
+        '</b>. Count again, correct any row that is wrong and tap Submit. ' +
+        'If your numbers are already right, tap the button.' +
+        '<button onclick="ackRecountClick()">I recounted. My numbers are correct</button>';
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+    }
+  }).withFailureHandler(function () {}).pulse(
+    document.getElementById('programme').value, document.getElementById('service').value,
+    cn, document.getElementById('team').value,
+    document.getElementById('counter').value.trim(), document.getElementById('phone').value.trim());
+}
+
+function showBroadcast(b) {
+  var bar = document.getElementById('msgBar');
+  if (!b || !b.text) { bar.classList.add('hidden'); return; }
+  var seen = '';
+  try { seen = localStorage.getItem('att_msg_seen') || ''; } catch (e) {}
+  if (seen === b.id) { bar.classList.add('hidden'); return; }
+  document.getElementById('msgText').textContent = b.text;
+  bar.setAttribute('data-id', b.id);
+  bar.classList.remove('hidden');
+  if (msgShown !== b.id) {
+    msgShown = b.id;
+    try { if (navigator.vibrate) navigator.vibrate(250); } catch (e) {}
+  }
+}
+function dismissMsg() {
+  var bar = document.getElementById('msgBar');
+  try { localStorage.setItem('att_msg_seen', bar.getAttribute('data-id') || ''); } catch (e) {}
+  bar.classList.add('hidden');
+}
+// On the setup screen only the message is checked
+function pollMessage() {
+  google.script.run.withSuccessHandler(showBroadcast).withFailureHandler(function () {}).getBroadcast();
+  var nm = document.getElementById('counter').value.trim();
+  if (nm) google.script.run.withSuccessHandler(showDirect).withFailureHandler(function () {}).getDirect(nm);
+}
+
+// A message written for this counter alone
+var dmShown = '';
+function showDirect(d) {
+  var bar = document.getElementById('dmBar');
+  if (!d || !d.text) { bar.classList.add('hidden'); return; }
+  var seen = '';
+  try { seen = localStorage.getItem('att_dm_seen') || ''; } catch (e) {}
+  if (seen === d.id) { bar.classList.add('hidden'); return; }
+  document.getElementById('dmText').textContent = d.text;
+  bar.setAttribute('data-id', d.id);
+  bar.classList.remove('hidden');
+  if (dmShown !== d.id) {
+    dmShown = d.id;
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+  }
+}
+function dismissDirect() {
+  var bar = document.getElementById('dmBar');
+  var id = bar.getAttribute('data-id') || '';
+  try { localStorage.setItem('att_dm_seen', id); } catch (e) {}
+  bar.classList.add('hidden');
+  google.script.run.withFailureHandler(function () {}).ackDirect(document.getElementById('counter').value.trim(), id);
+}
+setInterval(function () {
+  if (!document.getElementById('setup').classList.contains('hidden')) pollMessage();
+}, 45000);
+
+function ackRecountClick() {
+  if (!current) return;
+  google.script.run.withSuccessHandler(function () {
+    document.getElementById('recountBox').classList.add('hidden');
+    show('countMsg', 'Thank you. The supervisor can see that your team confirmed this cluster.', true);
+  }).withFailureHandler(function (e) {
+    showPopup('Not sent', 'Check your connection and try again. ' + e.message);
+  }).ackRecount(
+    document.getElementById('programme').value, document.getElementById('service').value,
+    current.name, document.getElementById('team').value);
+}
+setInterval(function () {
+  if (curName() && !document.getElementById('count').classList.contains('hidden')) checkRecount();
+}, 45000);
+
+// ---------- Keep the screen on while counting ----------
+function setAwake(t) { var n = document.getElementById('awakeNote'); if (n) n.textContent = t; }
+function keepAwake() {
+  try {
+    if (!navigator.wakeLock || !navigator.wakeLock.request) {
+      setAwake('This phone cannot keep the screen on. Change the screen timeout in your phone settings if it switches off.');
+      return;
+    }
+    navigator.wakeLock.request('screen').then(function (l) {
+      wakeLock = l;
+      setAwake('The screen will stay on while you count.');
+      l.addEventListener('release', function () { wakeLock = null; });
+    }).catch(function () {
+      setAwake('The screen may switch off. Change the screen timeout in your phone settings if it does.');
+    });
+  } catch (e) {
+    setAwake('The screen may switch off. Change the screen timeout in your phone settings if it does.');
+  }
+}
+function releaseAwake() {
+  try { if (wakeLock) wakeLock.release(); } catch (e) {}
+  wakeLock = null;
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && current && !wakeLock &&
+      !document.getElementById('count').classList.contains('hidden')) keepAwake();
+});
+</script>
+</body>
+</html>

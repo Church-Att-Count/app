@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check my phone</title><meta name="theme-color" content="#1a73e8">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;color:#111}
+.wrap{max-width:560px;margin:0 auto;padding:12px}
+h1{font-size:22px;margin:8px 0}
+.row{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.12);display:flex;gap:10px;align-items:flex-start}
+.dot{flex:0 0 22px;height:22px;border-radius:50%;background:#d1d5db;margin-top:2px;text-align:center;color:#fff;font-weight:bold;font-size:14px;line-height:22px}
+.ok .dot{background:#16a34a}.bad .dot{background:#dc2626}.warn .dot{background:#d97706}
+.t{font-weight:bold}.s{font-size:13px;color:#555;margin-top:2px}
+button{font-size:16px;border:0;border-radius:10px;padding:12px 16px;background:#1a73e8;color:#fff;font-weight:bold;width:100%;margin:6px 0}
+button.l{background:#e5e7eb;color:#111}
+#sum{font-weight:bold;padding:12px;border-radius:12px;margin-bottom:10px}
+</style></head><body><div class="wrap">
+<h1>Check my phone</h1>
+<div class="s" style="margin-bottom:10px">Checks that this phone is ready to count with or without a signal. It changes nothing.</div>
+<div id="sum"></div>
+<div id="list"></div>
+<button onclick="run()">Check again</button>
+<button class="l" onclick="location.href='index.html'">Back to counting</button>
+<button class="l" onclick="location.href='guide.html'">Open the help guide</button>
+</div>
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<script>
+function add(kind, title, sub) {
+  var d = document.createElement('div'); d.className = 'row ' + kind;
+  d.innerHTML = '<div class="dot">' + (kind === 'ok' ? '&#10003;' : kind === 'bad' ? '!' : '?') + '</div><div><div class="t"></div><div class="s"></div></div>';
+  d.querySelector('.t').textContent = title; d.querySelector('.s').textContent = sub || '';
+  document.getElementById('list').appendChild(d); return kind;
+}
+function run() {
+  var L = document.getElementById('list'); L.innerHTML = ''; var res = [];
+  res.push(add('ok', 'App version ' + (window.ATT_VERSION || '?'), 'The version of the pages on this phone.'));
+  res.push(navigator.onLine ? add('ok', 'Signal: online', 'The phone says it is connected.') : add('warn', 'Signal: offline', 'You can still count. Numbers wait on the phone and send when the signal returns.'));
+  var store = false; try { localStorage.setItem('att_chk', '1'); store = localStorage.getItem('att_chk') === '1'; localStorage.removeItem('att_chk'); } catch (e) {}
+  res.push(store ? add('ok', 'Phone memory works', 'Drafts and waiting numbers can be kept.') : add('bad', 'Phone memory is blocked', 'Turn off private browsing, or allow site data for this site.'));
+  var q = 0; try { q = JSON.parse(localStorage.getItem('att_queue1') || '[]').length; } catch (e) {}
+  res.push(q ? add('warn', q + ' submission' + (q > 1 ? 's' : '') + ' waiting to be sent', 'Open the counting page with a signal and keep it open. They send by themselves.') : add('ok', 'Nothing is waiting to be sent', 'All your counts have reached the server.'));
+  var swOk = 'serviceWorker' in navigator;
+  if (!swOk) res.push(add('bad', 'Offline opening not supported', 'Use Chrome or Safari and open the page from the web address.'));
+  else {
+    var ctl = !!navigator.serviceWorker.controller;
+    res.push(ctl ? add('ok', 'Offline opening is switched on', 'The pages open with no signal.') : add('warn', 'Offline opening not active yet', 'Open the page once with a signal, close it, then open it again.'));
+    if (window.caches) caches.keys().then(function (k) {
+      var n = 0; var ps = k.map(function (x) { return caches.open(x).then(function (c) { return c.keys().then(function (r) { n += r.length; }); }); });
+      Promise.all(ps).then(function () { add(n > 8 ? 'ok' : 'warn', n + ' files saved on the phone', n > 8 ? 'Enough for the counter pages to open offline.' : 'Open the counting page once with a signal so more files are saved.'); fin(); });
+    });
+  }
+  var t0 = Date.now(), done = false;
+  var guard = setTimeout(function () { if (!done) { done = true; add(navigator.onLine ? 'bad' : 'warn', 'Server did not answer', 'Check your signal, then tap Check again.'); fin(); } }, 15000);
+  google.script.run.withSuccessHandler(function (r) {
+    if (done) return; done = true; clearTimeout(guard);
+    add('ok', 'Server answered in ' + (Date.now() - t0) + ' ms', r && r.needCode ? 'A counter code is switched on. You will be asked for it once.' : 'The counting service is reachable.'); fin();
+  }).withFailureHandler(function (e) {
+    if (done) return; done = true; clearTimeout(guard);
+    add('warn', 'Server not reachable now', (e && e.message) || ''); fin();
+  }).getCounterGate();
+}
+function fin() {
+  var rows = document.querySelectorAll('#list .row'), bad = document.querySelectorAll('#list .row.bad').length, warn = document.querySelectorAll('#list .row.warn').length;
+  var s = document.getElementById('sum');
+  s.style.background = bad ? '#fde8e8' : warn ? '#fef3c7' : '#dcfce7';
+  s.textContent = bad ? 'There is a problem to fix (red).' : warn ? 'Works, with something to look at (amber).' : 'All good. This phone is ready.';
+}
+run();
+</script></body></html>

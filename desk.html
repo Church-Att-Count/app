@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{font-family:Arial,sans-serif;margin:0;background:#f3f4f6;color:#111}
+  .wrap{max-width:720px;margin:0 auto;padding:14px 14px 90px}
+  h1{font-size:20px;margin:6px 0 12px}
+  h2{font-size:16px;margin:0 0 10px}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  label{display:block;font-size:13px;color:#555;margin:10px 0 4px}
+  input,select{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+  button{font-size:16px;border:none;border-radius:10px;cursor:pointer;padding:12px}
+  .primary{width:100%;background:#1a73e8;color:#fff;font-weight:bold;margin-top:12px}
+  .light{background:#e5e7eb;color:#111}
+  .tabs{display:flex;gap:8px;margin:10px 0 6px;flex-wrap:wrap}
+  .tabs button{flex:1;background:#e5e7eb;color:#111}
+  .tabs button.on{background:#1a73e8;color:#fff;font-weight:bold}
+  .row3{display:flex;gap:10px}
+  .row3 > div{flex:1}
+  .boxes{display:flex;flex-wrap:wrap;gap:8px}
+  .boxes div{flex:1;min-width:90px;background:#eef4ff;border-radius:10px;padding:10px;text-align:center;font-size:13px}
+  .boxes b{display:block;font-size:24px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  th,td{padding:6px;text-align:right;border-bottom:1px solid #eee}
+  th:first-child,td:first-child{text-align:left}
+  tr.tot td{font-weight:bold;background:#f0fdf4}
+  .cl{border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-bottom:10px}
+  .cl .top{display:flex;justify-content:space-between;align-items:center}
+  .cl .nm{font-weight:bold;font-size:16px}
+  .sel{display:flex;align-items:center;gap:8px;margin:0;font-size:16px;color:#111}
+  .sel input{width:22px;height:22px;padding:0}
+  .badge{font-size:12px;font-weight:bold;padding:3px 8px;border-radius:12px}
+  .OK{background:#e6f4ea;color:#137333}
+  .Check{background:#fef3c7;color:#92400e}
+  .Incomplete{background:#fce8e6;color:#c5221f}
+  .Notstarted{background:#e5e7eb;color:#555}
+  .small{font-size:13px;color:#555;margin-top:6px}
+  .warn{font-size:13px;color:#92400e;background:#fef3c7;border-radius:8px;padding:6px 8px;margin-top:6px}
+  .err{background:#fce8e6;color:#c5221f;padding:10px;border-radius:8px;margin-top:10px;font-size:14px}
+  .chk{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;color:#111}
+  .chk input{width:auto}
+  .btns{display:flex;gap:8px;margin-top:10px}
+  .btns button{flex:1}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#137333;color:#fff;padding:12px 16px;text-align:center;font-weight:bold;cursor:pointer}
+  .hidden{display:none !important}
+  .chip{display:inline-block;margin:3px 4px 3px 0;padding:6px 10px;border-radius:16px;font-size:13px;font-weight:bold;cursor:pointer}
+  .pbar{height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin-top:6px}
+  .pbar div{height:100%;background:#137333}
+  .totop{position:fixed;right:14px;bottom:70px;width:48px;height:48px;border-radius:50%;background:#1a73e8;color:#fff;font-size:24px;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:50}
+  .scroll{overflow-x:auto}
+  .FINAL{background:#137333;color:#fff}
+  .late{background:#fce8e6;border:1px solid #f3b4ae;border-radius:8px;padding:7px 9px;margin-top:6px;font-size:13px;color:#7a1b16}
+  .live{font-size:13px;margin-top:6px;line-height:1.5}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#137333;margin-right:5px}
+  .dot.q{background:#d97706}
+  .msgnow{background:#e8f0fe;border-radius:8px;padding:8px;margin-top:8px;font-size:14px;color:#111}
+  .dm{border:1px solid #e5e7eb;border-radius:8px;padding:8px;margin-top:8px;font-size:14px;color:#111}
+  .dm .st{font-size:12px;color:#555}
+  .dm .st.read{color:#137333;font-weight:bold}
+  .dm button{width:auto;padding:6px 12px;margin-top:6px}
+  .dlgback{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+  .dlg{background:#fff;border-radius:14px;max-width:420px;width:100%;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.3);color:#111}
+  .dlg p{margin:0 0 14px;font-size:16px;line-height:1.45;white-space:pre-wrap}
+  .dlg .row{display:flex;gap:10px;justify-content:flex-end}
+  .dlg button{width:auto;min-width:90px;padding:10px 16px;margin:0}
+  .cl.fin{border-color:#137333;background:#f6fbf7}
+  table.cmp{font-size:12px;min-width:420px}
+  table.cmp td,table.cmp th{padding:5px 4px}
+  table.cmp .sub{font-size:11px;color:#555;font-weight:normal}
+  table.cmp .sub.miss{color:#c5221f;font-weight:bold}
+  table.cmp td.miss{color:#c5221f;font-weight:bold}
+  table.cmp td.diffc{background:#fef3c7;font-weight:bold}
+  /* ---- printed report ---- */
+  .rep{font-family:Arial,sans-serif;color:#000;font-size:var(--fs,14px);line-height:1.2}
+  .rep h1{font-size:1.7em;margin:0 0 .1em;text-align:center;font-weight:800}
+  .rep .meta{font-size:.95em;margin:0 0 .5em;text-align:center;font-weight:600}
+  .rep table{width:100%;border-collapse:collapse;font-size:1em;margin:0}
+  .rep th,.rep td{border:1px solid #222;padding:.24em .3em;text-align:right;font-weight:700}
+  .rep th.l,.rep td.l{text-align:left}
+  .rep th{background:#d9dde3;font-weight:800}
+  .rep td.t{font-weight:800;background:#eceef1}
+  .rep .b1{border-left:2px solid #000}
+  .rep .cnt{font-size:.8em;color:#333;font-weight:600}
+  .rep tr.grand td{font-weight:800;background:#bfeed6;font-size:1.1em}
+  .rep .note{font-size:.9em;margin-top:.5em;font-weight:600}
+  .rep .sign{display:flex;gap:24px;margin-top:1.2em;font-size:.95em;font-weight:600}
+  .rep .sign div{flex:1;border-top:1px solid #000;padding-top:.3em}
+  .rep tr{page-break-inside:avoid}
+  .rep .exh td{background:#d9dde3;font-weight:800;text-align:left}
+  .rep table.fin{margin-top:.7em}
+  .rep table.fin th{text-align:center;font-size:.9em}
+  .rep table.fin td{text-align:center;font-size:1.05em;font-weight:800}
+  .rep table.fin tr.grand td{font-size:1.15em}
+  .rep .det{border:1px solid #222;padding:.4em .6em;margin:0 0 .6em;font-size:1em;font-weight:600}
+  .rep .det .line{margin:.3em 0}
+  .rep .det .fill{display:inline-block;min-width:58%;border-bottom:1px dotted #222;font-weight:800}
+  .rep .det .theme{text-align:center;font-size:1.1em;margin-bottom:.4em}
+  .rep .det .theme .fill{text-transform:uppercase;font-size:1.1em}
+  /* ---- print clusters sheet (.rep: the Print button copies this block) ---- */
+  .prt,.prt *{box-sizing:border-box}
+  .prt{width:712px;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff}
+  .prt .pg{page-break-after:always;break-after:page;padding-right:8px}
+  .prt .pg:last-child{page-break-after:auto;break-after:auto}
+  .prt .ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:8px;font-size:14px}
+  .prt .ph small{font-size:11px;color:#444}
+  .prt .gr{display:grid;gap:10px}
+  .prt .g1{grid-template-columns:minmax(0,1fr);--f:18px}
+  .prt .g2{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));height:930px;--f:17px}
+  .prt .g4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));height:930px;--f:14px}
+  .prt .g6{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));height:930px;--f:12px}
+  .prt .cell{border:1.5px solid #000;padding:7px;font-size:var(--f);break-inside:avoid;overflow:hidden}
+  .prt .cn{font-weight:800;font-size:1.45em;line-height:1.2;margin-bottom:4px;word-break:break-word}
+  .prt .cs{font-size:.62em;font-weight:600;color:#b45309;white-space:nowrap}
+  .prt table{width:100%;border-collapse:collapse;table-layout:fixed}
+  .prt th,.prt td{border:1px solid #000;padding:2px 3px;text-align:center}
+  .prt th{background:#e5e7eb;font-size:.9em}
+  .prt td.rn{background:#f3f4f6;font-weight:bold}
+  .prt td.rt{font-weight:bold}
+  .prt .tl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;text-align:center}
+  .prt .tl div{border:1px solid #000;padding:2px;font-size:.85em}
+  .prt .tl b{display:block;font-size:1.3em}
+  .prt .cb{margin-top:5px;font-size:.85em;font-weight:600;word-break:break-word}
+  .prt .gt{margin-top:4px;border:2px solid #000;padding:3px;text-align:center;font-weight:bold;font-size:1em}
+  .prt .gt b{font-size:1.4em;margin-left:6px}
+  /* ---- blank report: boxes to type in (they print as plain text) ---- */
+  .rep input.bi{width:100%;min-width:0;border:0;background:#fffbe6;text-align:right;font:inherit;font-weight:800;padding:.1em .15em;-moz-appearance:textfield;box-sizing:border-box}
+  .rep input.bi::-webkit-outer-spin-button,.rep input.bi::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .rep input.bt{border:0;border-bottom:1px dotted #222;background:#fffbe6;font:inherit;font-weight:800;min-width:58%;box-sizing:border-box;padding:0 .2em}
+  .rep .det .theme input.bt{text-transform:uppercase;text-align:center;font-size:1.1em;width:70%}
+  .rep .det .line input.bt{width:62%}
+  .rep .v{display:block}
+  .prt input.bi{width:100%;min-width:0;border:0;background:#fffbe6;text-align:center;font:inherit;font-weight:bold;padding:1px 0;-moz-appearance:textfield;box-sizing:border-box}
+  .prt input.bi::-webkit-outer-spin-button,.prt input.bi::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .prt .v{display:block}
+  .rep input.bi.auto{background:#dbeafe}
+  @media print{.prt input.bi,.rep input.bi.auto{background:transparent}}
+  @media print{.rep input.bi{background:transparent}.rep input.bt{background:transparent}}
+  /* ---- print preview screen ---- */
+  #pv{position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:2000;overflow:auto}
+  .pvbar{position:sticky;top:0;left:0;display:flex;gap:8px;padding:10px;background:#1a73e8;z-index:1}
+  .pvbar button{flex:1;padding:12px;font-weight:bold;background:#fff;color:#111}
+  #pvBody{padding:0;width:718px;min-width:718px;background:#fff;margin:10px}
+  @media print{
+    @page{size:A4 portrait;margin:10mm}
+    body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .wrap,.bar,.totop{display:none !important}
+    #pv{position:static;overflow:visible}
+    .pvbar,#pdfHelp{display:none !important}
+    #pvBody{min-width:0;width:auto;padding:0;margin:0}
+  }
+</style>
+<title>Surveillance Desk</title>
+<meta name="theme-color" content="#1a73e8">
+<link rel="manifest" href="manifest-desk.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Surveillance Desk</h1>
+
+  <div id="login" class="card">
+    <label>Desk code (from the supervisor)</label>
+    <input id="code" type="password" autocomplete="off">
+    <button class="primary" onclick="login()">Open the desk</button>
+    <div id="loginMsg"></div>
+  </div>
+
+  <div id="main" class="hidden">
+    <div class="card">
+      <div class="small" style="margin:0 0 6px">This desk is only for the blank report and the blank cluster cards. It shows no counts and changes nothing in the count. What you type stays on this phone.</div>
+      <div class="small" id="whoLine" style="margin-bottom:6px"></div>
+      <label>Programme</label>
+      <select id="programme" onchange="load()"></select>
+      <label>Date</label>
+      <input id="day" type="date" onchange="load()">
+      <label>Official team (shown on the blank report)</label>
+      <select id="team" onchange="load()"></select>
+      <button class="primary" onclick="blankReport()">Blank report (type the numbers)</button>
+      <label>Clusters on each A4 page (blank cluster cards)</label>
+      <select id="prPer">
+        <option value="1">1 cluster per page (large)</option>
+        <option value="2">2 clusters per page</option>
+        <option value="4" selected>4 clusters per page</option>
+        <option value="6">6 clusters per page (small)</option>
+      </select>
+      <button class="primary" onclick="blankCards()">Blank cluster cards (type the numbers)</button>
+      <div class="small">Numbers typed on the cluster cards are added up by group on the <b>Blank report</b> by themselves.</div>
+      <button class="primary light" onclick="load()">Refresh</button>
+      <button class="primary light" onclick="leave()">Close the desk</button>
+      <div class="small" id="status"></div>
+    </div>
+  </div>
+</div>
+
+<div id="pv" class="hidden">
+  <div class="pvbar">
+    <button id="pdfBtn" onclick="downloadPdf()">Download PDF</button>
+    <button onclick="doPrint()">Print</button>
+    <button onclick="closePv()">Close</button>
+  </div>
+  <div id="pdfHelp" class="hidden" style="padding:10px;background:#fff7cc;font-size:14px;color:#111">
+    <div id="pdfStatus"></div>
+    <div id="pdfBtns" class="btns hidden" style="margin-top:8px">
+      <button class="light" onclick="openPdf()">Open PDF</button>
+      <button class="light" onclick="saveDrive()">Save to Google Drive</button>
+    </div>
+    <div id="pdfHelpMsg" class="small"></div>
+  </div>
+  <div style="overflow-x:auto"><div id="pvBody" class="rep"></div></div>
+</div>
+
+
+<script>
+// In-page message boxes. They replace the browser's own alert and confirm boxes,
+// which show the long Google web address above the message.
+function dlgShow(msg, yes, no, yesLabel) {
+  var old = document.getElementById('dlgBack'); if (old) old.remove();
+  var back = document.createElement('div'); back.className = 'dlgback'; back.id = 'dlgBack';
+  var box = document.createElement('div'); box.className = 'dlg';
+  var p = document.createElement('p'); p.textContent = String(msg);
+  var row = document.createElement('div'); row.className = 'row';
+  function close() { back.remove(); }
+  if (no !== null) {
+    var b2 = document.createElement('button'); b2.className = 'light'; b2.textContent = 'Cancel';
+    b2.onclick = function () { close(); if (no) no(); }; row.appendChild(b2);
+  }
+  var b1 = document.createElement('button'); b1.className = 'primary'; b1.textContent = yesLabel || 'OK';
+  b1.onclick = function () { close(); if (yes) yes(); }; row.appendChild(b1);
+  box.appendChild(p); box.appendChild(row); back.appendChild(box); document.body.appendChild(back);
+  b1.focus();
+}
+window.alert = function (msg) { dlgShow(msg, null, null); };
+function askConfirm(msg, yes) { dlgShow(msg, yes, undefined); }
+</script>
+<script>
+var code = '';
+var TEAMS = ['Ordained Worker', 'Ushering', 'Protocol', 'Hospitality'];
+var lastData = null;
+var blankCtx = null;
+var pdfBlob = null, pdfName = 'Attendance.pdf';
+var selected = {};
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+function blank() { return { male: 0, female: 0, children: 0, total: 0 }; }
+function longDate(key) {
+  var p = String(key).split('-');
+  try { return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  catch (e) { return key; }
+}
+function blankKey2() { return 'att_blank|' + lastData.programme + '|' + lastData.date; }
+function blankReport() {
+  if (!lastData) { alert('Open the dashboard first.'); return; }
+  var d = lastData, names = d.sessions, multi = names.length > 1, adultCol = !multi;
+  var extras = d.extras || [], vehicles = d.vehicles || [];
+  var gorder = [], gn = {};
+  d.clusters.forEach(function (c) { var k = c.group || c.name; if (gn[k] === undefined) { gn[k] = 0; gorder.push(k); } gn[k]++; });
+  blankCtx = { names: names, multi: multi, adultCol: adultCol, groups: gorder.length, extras: extras.map(function (x) { return x.name; }), vehicles: vehicles.map(function (v) { return v.name; }) };
+
+  function inp(id) { return '<input class="bi" type="number" inputmode="numeric" min="0" data-id="' + id + '" oninput="blankCalc()" onkeydown="blankKey(event)">'; }
+  function out(k, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + ' data-o="' + k + '"></td>'; }
+  function rowCells(id) {
+    var s = '';
+    names.forEach(function (n, i) {
+      s += '<td class="b1">' + inp(id + '_' + i + '_m') + '</td><td>' + inp(id + '_' + i + '_f') + '</td>' +
+           (adultCol ? out(id + '_' + i + '_a') : '') + '<td>' + inp(id + '_' + i + '_c') + '</td>' + out(id + '_' + i + '_t', 't');
+    });
+    return s;
+  }
+  var cw = adultCol ? 5 : 4, span = 1 + cw * names.length;
+  var h = '<thead><tr><th rowspan="2" class="l">Group</th>';
+  names.forEach(function (n) { h += '<th colspan="' + cw + '" class="b1">' + esc(n) + '</th>'; });
+  h += '</tr><tr>';
+  names.forEach(function () { h += '<th class="b1">Male</th><th>Female</th>' + (adultCol ? '<th>Adult</th>' : '') + '<th>Child.</th><th>Total</th>'; });
+  h += '</tr></thead>';
+  var body = '';
+  gorder.forEach(function (key, gi) {
+    body += '<tr><td class="l">' + esc(key) + (gn[key] > 1 ? ' <span class="cnt">(' + gn[key] + ' clusters)</span>' : '') + '</td>' + rowCells('g' + gi) + '</tr>';
+  });
+  body += '<tr class="grand"><td class="l">GRAND TOTAL</td>';
+  names.forEach(function (n, i) {
+    body += out('G_' + i + '_m', 'b1') + out('G_' + i + '_f') + (adultCol ? out('G_' + i + '_a') : '') + out('G_' + i + '_c') + out('G_' + i + '_t', 't');
+  });
+  body += '</tr>';
+  if (extras.length) {
+    body += '<tr class="exh"><td colspan="' + span + '">OTHER COUNTS (not included in the totals above)</td></tr>';
+    extras.forEach(function (it, xi) { body += '<tr><td class="l">' + esc(it.name) + '</td>' + rowCells('x' + xi) + '</tr>'; });
+  }
+
+  var html = '<h1>Attendance Summary</h1>' +
+    '<div class="meta"><b>' + esc(d.programme) + '</b> &nbsp;|&nbsp; Date: <input class="bt" style="width:9em;text-align:center" type="text" data-id="date" value="' + esc(d.date) + '" onkeydown="blankKey(event)" oninput="blankCalc()">' +
+    ' &nbsp;|&nbsp; Official team: <b>' + esc(d.team) + '</b></div>';
+  var dt = d.details || { theme: '', titles: [], ministers: [] };
+  function txt(id, v) { return '<input class="bt" type="text" data-id="' + id + '" value="' + esc(v || '') + '" onkeydown="blankKey(event)" oninput="blankCalc()">'; }
+  var det = '<div class="det"><div class="theme">Theme of the Month: ' + txt('theme', dt.theme) + '</div>';
+  names.forEach(function (n, i) {
+    var tag = multi ? ' (' + esc(n) + ')' : '';
+    det += '<div class="line">Minister' + tag + ': ' + txt('min' + i, (dt.ministers || [])[i]) + '</div>';
+    det += '<div class="line">Title of the Message' + tag + ': ' + txt('tit' + i, (dt.titles || [])[i]) + '</div>';
+  });
+  det += '</div>';
+  html += det + '<table>' + h + '<tbody>' + body + '</tbody></table>';
+
+  if (multi) {
+    var vcols = vehicles.length ? vehicles.length + 1 : 0;
+    var f = '<table class="fin"><thead><tr><th class="l" rowspan="2">Service</th>' +
+      '<th colspan="5">GRAND TOTAL OF ' + esc(names.join(' AND ').toUpperCase()) + '</th><th colspan="2">&nbsp;</th>' +
+      (vcols ? '<th colspan="' + vcols + '">VEHICLES</th>' : '') + '</tr><tr>' +
+      '<th>Male</th><th>Female</th><th>Adult</th><th>Children</th><th>Total</th><th>New Converts</th><th>First Timers</th>' +
+      vehicles.map(function (v) { return '<th>' + esc(v.name) + '</th>'; }).join('') + (vehicles.length ? '<th>Total Vehicles</th>' : '') +
+      '</tr></thead><tbody>';
+    names.forEach(function (n, i) {
+      f += '<tr><td class="l">' + esc(n) + '</td>' + out('F_' + i + '_m') + out('F_' + i + '_f') + out('F_' + i + '_a') + out('F_' + i + '_c') + out('F_' + i + '_t') +
+        out('F_' + i + '_nc') + out('F_' + i + '_ft') +
+        vehicles.map(function (v, j) { return '<td>' + inp('v' + j + '_' + i) + '</td>'; }).join('') + (vehicles.length ? out('F_' + i + '_vt') : '') + '</tr>';
+    });
+    f += '<tr class="grand"><td class="l">GRAND TOTAL</td>' + out('F_A_m') + out('F_A_f') + out('F_A_a') + out('F_A_c') + out('F_A_t') + out('F_A_nc') + out('F_A_ft') +
+      vehicles.map(function (v, j) { return out('V_A_' + j); }).join('') + (vehicles.length ? out('F_A_vt') : '') + '</tr></tbody></table>';
+    html += f;
+  } else if (vehicles.length) {
+    html += '<table class="fin"><thead><tr><th class="l">VEHICLES</th>' + vehicles.map(function (v) { return '<th>' + esc(v.name) + '</th>'; }).join('') +
+      '<th>Total Vehicles</th></tr></thead><tbody><tr><td class="l">' + esc(names[0]) + '</td>' +
+      vehicles.map(function (v, j) { return '<td>' + inp('v' + j + '_0') + '</td>'; }).join('') + out('F_0_vt') + '</tr></tbody></table>';
+  }
+  html += '<div class="sign"><div>Prepared by (name and signature)</div><div>Supervisor (name and signature)</div><div>Date</div></div>';
+
+  var box = document.getElementById('pvBody');
+  box.className = 'rep blank';
+  box.removeAttribute('style');
+  box.innerHTML = html;
+  // bring back what was typed before
+  try {
+    var s = localStorage.getItem(blankKey2());
+    if (s) { var m = JSON.parse(s); box.querySelectorAll('[data-id]').forEach(function (e) { if (m[e.getAttribute('data-id')] !== undefined) e.value = m[e.getAttribute('data-id')]; }); }
+  } catch (e) {}
+  document.getElementById('pdfBtn').style.display = 'none';
+  document.getElementById('pdfStatus').innerHTML = 'Type the numbers and details, then tap <b>Print</b>. Group rows that you filled on the <b>blank cluster cards</b> are added up here by themselves (shaded, locked). To keep a PDF, choose Save as PDF as the printer. What you type stays on this phone. ' +
+    '<button class="light" style="margin-top:6px" onclick="blankCards()">Open the blank cluster cards</button> <button class="light" style="margin-top:6px" onclick="blankClear()">Clear all numbers</button>';
+  document.getElementById('pdfBtns').classList.add('hidden');
+  document.getElementById('pdfHelp').classList.remove('hidden');
+  document.getElementById('pv').classList.remove('hidden');
+  document.getElementById('pv').scrollTop = 0;
+  fitReport(box);
+  blankCalc();
+}
+function blankVal(id) {
+  var e = document.querySelector('#pvBody [data-id="' + id + '"]');
+  return e && e.value !== '' ? Math.max(0, parseInt(e.value, 10) || 0) : null;   // null = nothing typed
+}
+function blankSet(k, v) { var e = document.querySelector('#pvBody [data-o="' + k + '"]'); if (e) e.textContent = (v === null ? '' : v); }
+function blankCalc() {
+  var c = blankCtx; if (!c) return;
+  bcApplyToReport();
+  var save = {};
+  document.querySelectorAll('#pvBody [data-id]').forEach(function (e) { if (e.value !== '' && !e.hasAttribute('data-auto')) save[e.getAttribute('data-id')] = e.value; });
+  try { if (Object.keys(save).length) localStorage.setItem(blankKey2(), JSON.stringify(save)); else localStorage.removeItem(blankKey2()); } catch (e) {}
+  function sum(a) { var any = false, s = 0; a.forEach(function (x) { if (x !== null) { any = true; s += x; } }); return any ? s : null; }
+  function plus(a, b) { return a === null && b === null ? null : (a || 0) + (b || 0); }
+  var G = c.names.map(function () { return { m: [], f: [], c: [] }; });
+  var X = c.names.map(function () { return {}; });      // extras totals per session, by name
+  function row(id, i, target) {
+    var m = blankVal(id + '_' + i + '_m'), f = blankVal(id + '_' + i + '_f'), ch = blankVal(id + '_' + i + '_c');
+    blankSet(id + '_' + i + '_a', plus(m, f) === null ? null : plus(m, f));
+    var t = sum([m, f, ch]);
+    blankSet(id + '_' + i + '_t', t);
+    if (target) { target.m.push(m); target.f.push(f); target.c.push(ch); }
+    return t;
+  }
+  c.names.forEach(function (n, i) {
+    for (var g = 0; g < c.groups; g++) row('g' + g, i, G[i]);
+    var m = sum(G[i].m), f = sum(G[i].f), ch = sum(G[i].c);
+    blankSet('G_' + i + '_m', m); blankSet('G_' + i + '_f', f); blankSet('G_' + i + '_a', plus(m, f)); blankSet('G_' + i + '_c', ch); blankSet('G_' + i + '_t', sum([m, f, ch]));
+    G[i].M = m; G[i].F = f; G[i].C = ch;
+    c.extras.forEach(function (nm, xi) { X[i][nm] = row('x' + xi, i, null); });
+  });
+  if (c.multi) {
+    var all = { m: [], f: [], c: [], nc: [], ft: [], v: [] }, vAll = c.vehicles.map(function () { return []; });
+    c.names.forEach(function (n, i) {
+      var g = G[i], t = sum([g.M, g.F, g.C]);
+      blankSet('F_' + i + '_m', g.M); blankSet('F_' + i + '_f', g.F); blankSet('F_' + i + '_a', plus(g.M, g.F)); blankSet('F_' + i + '_c', g.C); blankSet('F_' + i + '_t', t);
+      var nc = null, ft = null;
+      c.extras.forEach(function (nm) { if (/convert/i.test(nm)) nc = plus(nc, X[i][nm]); if (/first\s*timer/i.test(nm)) ft = plus(ft, X[i][nm]); });
+      blankSet('F_' + i + '_nc', nc); blankSet('F_' + i + '_ft', ft);
+      var vs = c.vehicles.map(function (v, j) { var x = blankVal('v' + j + '_' + i); vAll[j].push(x); return x; });
+      blankSet('F_' + i + '_vt', sum(vs));
+      all.m.push(g.M); all.f.push(g.F); all.c.push(g.C); all.nc.push(nc); all.ft.push(ft); all.v.push(sum(vs));
+    });
+    var AM = sum(all.m), AF = sum(all.f), AC = sum(all.c);
+    blankSet('F_A_m', AM); blankSet('F_A_f', AF); blankSet('F_A_a', plus(AM, AF)); blankSet('F_A_c', AC); blankSet('F_A_t', sum([AM, AF, AC]));
+    blankSet('F_A_nc', sum(all.nc)); blankSet('F_A_ft', sum(all.ft)); blankSet('F_A_vt', sum(all.v));
+    c.vehicles.forEach(function (v, j) { blankSet('V_A_' + j, sum(vAll[j])); });
+  } else if (c.vehicles.length) {
+    blankSet('F_0_vt', sum(c.vehicles.map(function (v, j) { return blankVal('v' + j + '_0'); })));
+  }
+}
+function blankKey(ev) {
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault();
+  var all = Array.prototype.slice.call(document.querySelectorAll('#pvBody input')), k = all.indexOf(ev.target);
+  if (k > -1 && all[k + 1]) all[k + 1].focus(); else ev.target.blur();
+}
+function blankClear() {
+  askConfirm('Clear all the numbers and details you typed on this blank report?', function () {
+    try { localStorage.removeItem(blankKey2()); } catch (e) {}
+    blankReport();
+    document.querySelectorAll('#pvBody input').forEach(function (e) { e.value = ''; });
+    blankCalc();
+  });
+}
+function printableHtml(body) {
+  var live = body.querySelectorAll('input');
+  if (!live.length) return body.innerHTML;
+  var clone = body.cloneNode(true), copy = clone.querySelectorAll('input');
+  for (var i = 0; i < copy.length; i++) {
+    var s = document.createElement('span');
+    var isText = copy[i].type === 'text';
+    s.className = isText ? 'fill' : 'v';
+    s.textContent = live[i].value;
+    if (isText && !live[i].value) s.innerHTML = '&nbsp;';
+    copy[i].parentNode.replaceChild(s, copy[i]);
+  }
+  return clone.innerHTML;
+}
+function bcKey() { return 'att_bcards|' + lastData.programme + '|' + lastData.date; }
+function bcLoad() { try { return JSON.parse(localStorage.getItem(bcKey()) || '{}') || {}; } catch (e) { return {}; } }
+function bcInfoKey() { return 'att_clinfo|' + lastData.programme; }
+function bcRowsOf(c, info) {
+  var i = (info && info[c.name]) || {};
+  return (c.type || i.type || 'Seated') === 'Seated' ? Math.max(1, i.rows || c.expectedRows || 1) : 1;
+}
+function bcGroups() {
+  var order = [], idx = {};
+  lastData.clusters.forEach(function (c) { var k = c.group || c.name; if (idx[k] === undefined) { idx[k] = order.length; order.push(k); } });
+  return { order: order, idx: idx };
+}
+function bcSums(gi, si, store, info) {
+  var g = bcGroups(), m = null, f = null, c = null;
+  lastData.clusters.forEach(function (cl, ci) {
+    if (g.idx[cl.group || cl.name] !== gi) return;
+    var n = bcRowsOf(cl, info);
+    for (var r = 1; r <= n; r++) {
+      ['m', 'f', 'c'].forEach(function (t) {
+        var v = store['k' + ci + '_' + si + '_' + r + '_' + t];
+        if (v !== undefined && v !== '') {
+          var x = Math.max(0, parseInt(v, 10) || 0);
+          if (t === 'm') m = (m || 0) + x; else if (t === 'f') f = (f || 0) + x; else c = (c || 0) + x;
+        }
+      });
+    }
+  });
+  return (m === null && f === null && c === null) ? null : { m: m || 0, f: f || 0, c: c || 0 };
+}
+function blankCards() {
+  if (!lastData) { alert('Open the dashboard first.'); return; }
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem(bcInfoKey()) || 'null'); } catch (e) {}
+  var started = false;
+  function go(info) { if (started) return; started = true; buildBlankCards(info || {}); }
+  if (cached) go(cached);
+  // fetch the rows and seats of each cluster (needs a signal once; kept on the phone after that)
+  google.script.run.withSuccessHandler(function (r) {
+    if (r && r.ok && r.info) {
+      try { localStorage.setItem(bcInfoKey(), JSON.stringify(r.info)); } catch (e) {}
+      if (!started) go(r.info);
+    } else go(cached);
+  }).withFailureHandler(function () { go(cached); })
+    .getDeskRows(code, lastData.programme, lastData.date, lastData.session, lastData.team, lastData.clusters.map(function (c) { return c.name; }));
+}
+function buildBlankCards(info) {
+  var d = lastData, names = d.sessions, per = parseInt(document.getElementById('prPer').value, 10) || 4;
+  var store = bcLoad(), pages = '';
+  function longHead(sname) {
+    return '<div class="ph"><div><b>Attendance Count</b> &mdash; ' + esc(longDate(d.date)) + '<br>' + esc(d.programme) + ' &mdash; ' + esc(sname) + ' &mdash; ' + esc(d.team) + '</div><small>Blank cluster cards</small></div>';
+  }
+  names.forEach(function (sname, si) {
+    var cells = d.clusters.map(function (c, ci) {
+      var i = info[c.name] || {}, type = c.type || i.type || 'Seated', seated = type === 'Seated', rowsN = bcRowsOf(c, info);
+      var sub = seated ? '(' + rowsN + ' rows' + (i.seats ? ' x ' + i.seats + ' seats' : '') + ')' : (type === 'Open' ? '(open zone)' : '(extra count, not in the attendance total)');
+      var rows = '';
+      for (var r = 1; r <= rowsN; r++) {
+        var id = 'k' + ci + '_' + si + '_' + r + '_';
+        rows += '<tr><td class="rn">' + (seated ? r : 'All') + '</td>' +
+          ['m', 'f', 'c'].map(function (t) { return '<td><input class="bi" type="number" inputmode="numeric" min="0" data-id="' + id + t + '" oninput="bcCalc()" onkeydown="blankKey(event)"></td>'; }).join('') +
+          '<td class="rt" data-o="' + id + 't"></td></tr>';
+      }
+      var k = 'k' + ci + '_' + si + '_';
+      return '<div class="cell"><div class="cn">' + esc(c.name) + ' <span class="cs">' + esc(sub) + '</span></div>' +
+        '<table><colgroup><col style="width:14%"><col style="width:22%"><col style="width:22%"><col style="width:22%"><col style="width:20%"></colgroup>' +
+        '<tr><th>Row</th><th>Male</th><th>Female</th><th>Child.</th><th>Total</th></tr>' + rows + '</table>' +
+        '<div class="tl"><div>Total Male<b data-o="' + k + 'tm"></b></div><div>Total Female<b data-o="' + k + 'tf"></b></div><div>Total Children<b data-o="' + k + 'tc"></b></div><div>Total Adult<b data-o="' + k + 'ta"></b></div></div>' +
+        '<div class="gt">Grand total<b data-o="' + k + 'gt"></b></div>' +
+        '<div class="cb">Counted by: <span style="display:inline-block;min-width:60%;border-bottom:1px dotted #000">&nbsp;</span></div></div>';
+    });
+    for (var p = 0; p < cells.length; p += per) {
+      pages += '<div class="pg">' + longHead(sname) + '<div class="gr g' + per + '">' + cells.slice(p, p + per).join('') + '</div></div>';
+    }
+  });
+  var body = document.getElementById('pvBody');
+  body.className = 'prt';
+  body.removeAttribute('style');
+  body.innerHTML = pages;
+  body.querySelectorAll('[data-id]').forEach(function (e) { if (store[e.getAttribute('data-id')] !== undefined) e.value = store[e.getAttribute('data-id')]; });
+  blankCtx = null;
+  document.getElementById('pdfBtn').style.display = 'none';
+  document.getElementById('pdfStatus').innerHTML = 'Type the numbers for each cluster, then tap <b>Print</b>. The group totals on the <b>blank report</b> are added up from these cards by themselves. ' +
+    '<button class="light" style="margin-top:6px" onclick="blankReport()">Open the blank report</button> ' +
+    '<button class="light" style="margin-top:6px" onclick="bcClear()">Clear all cards</button>';
+  document.getElementById('pdfBtns').classList.add('hidden');
+  document.getElementById('pdfHelp').classList.remove('hidden');
+  document.getElementById('pv').classList.remove('hidden');
+  document.getElementById('pv').scrollTop = 0;
+  bcCalc();
+}
+function bcCalc() {
+  if (!lastData) return;
+  var store = {};
+  document.querySelectorAll('#pvBody [data-id]').forEach(function (e) { if (e.value !== '') store[e.getAttribute('data-id')] = e.value; });
+  try { if (Object.keys(store).length) localStorage.setItem(bcKey(), JSON.stringify(store)); else localStorage.removeItem(bcKey()); } catch (e) {}
+  var cells = {};
+  document.querySelectorAll('#pvBody [data-o]').forEach(function (e) { cells[e.getAttribute('data-o')] = e; });
+  function num(id) { return store[id] === undefined ? null : Math.max(0, parseInt(store[id], 10) || 0); }
+  var cards = {};
+  Object.keys(cells).forEach(function (k) { var m = /^(k\d+_\d+_)/.exec(k); if (m) cards[m[1]] = 1; });
+  Object.keys(cards).forEach(function (k) {
+    var tm = 0, tf = 0, tc = 0, any = false, r = 1;
+    while (cells[k + r + '_t']) {
+      var a = num(k + r + '_m'), b = num(k + r + '_f'), c = num(k + r + '_c');
+      var rowAny = a !== null || b !== null || c !== null;
+      cells[k + r + '_t'].textContent = rowAny ? (a || 0) + (b || 0) + (c || 0) : '';
+      if (rowAny) { any = true; tm += a || 0; tf += b || 0; tc += c || 0; }
+      r++;
+    }
+    cells[k + 'tm'].textContent = any ? tm : ''; cells[k + 'tf'].textContent = any ? tf : ''; cells[k + 'tc'].textContent = any ? tc : '';
+    cells[k + 'ta'].textContent = any ? tm + tf : ''; cells[k + 'gt'].textContent = any ? tm + tf + tc : '';
+  });
+}
+function bcClear() {
+  askConfirm('Clear all the numbers typed on the blank cluster cards? The blank report will lose its group totals from the cards.', function () {
+    try { localStorage.removeItem(bcKey()); } catch (e) {}
+    document.querySelectorAll('#pvBody input').forEach(function (e) { e.value = ''; });
+    bcCalc();
+  });
+}
+function bcApplyToReport() {
+  var c = blankCtx; if (!c) return;
+  var store = bcLoad(), info = {};
+  try { info = JSON.parse(localStorage.getItem(bcInfoKey()) || '{}') || {}; } catch (e) {}
+  for (var g = 0; g < c.groups; g++) {
+    for (var i = 0; i < c.names.length; i++) {
+      var s = bcSums(g, i, store, info);
+      ['m', 'f', 'c'].forEach(function (t) {
+        var inp = document.querySelector('#pvBody [data-id="g' + g + '_' + i + '_' + t + '"]');
+        if (!inp) return;
+        if (s) { inp.value = s[t]; inp.readOnly = true; inp.setAttribute('data-auto', '1'); inp.classList.add('auto'); }
+        else if (inp.getAttribute('data-auto')) { inp.value = ''; inp.readOnly = false; inp.removeAttribute('data-auto'); inp.classList.remove('auto'); }
+      });
+    }
+  }
+}
+function fitReport(box) {
+  var maxH = 1020;                 // 277 mm is about 1047 px; a little room is kept spare
+  var fs = 16;
+  box.style.setProperty('--fs', fs + 'px');
+  while (box.scrollHeight > maxH && fs > 6) {
+    fs -= 0.25;
+    box.style.setProperty('--fs', fs + 'px');
+  }
+}
+function closePv() { document.getElementById('pv').classList.add('hidden'); document.getElementById('pdfHelp').classList.add('hidden'); }
+function doPrint() {
+  var body = document.getElementById('pvBody');
+  var css = '';
+  var st = document.getElementsByTagName('style');
+  for (var i = 0; i < st.length; i++) {
+    if (st[i].innerHTML.indexOf('.rep') > -1) css += st[i].innerHTML;
+  }
+  var w = null;
+  try { w = window.open('', '_blank'); } catch (e) { w = null; }
+  if (w && w.document) {
+    w.document.open();
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>Attendance Summary</title><style>' + css + 'body{margin:0;background:#fff}</style></head><body><div class="' +
+      body.className + '" style="' + (body.getAttribute('style') || '').replace(/"/g, '') + '">' + printableHtml(body) + '</div></body></html>');
+    w.document.close();
+    setTimeout(function () { try { w.focus(); w.print(); } catch (e) {} }, 500);
+    return;
+  }
+  try { window.print(); } catch (e) {
+    alert('Printing is blocked here. Open the supervisor link in Chrome on a computer, or use the browser menu and choose Share, then Print.');
+  }
+}
+
+window.onload = function () {
+  var sel = document.getElementById('team');
+  TEAMS.forEach(function (t) {
+    var o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o);
+  });
+  try {
+    var tm = localStorage.getItem('desk_team'); if (tm) sel.value = tm; else sel.value = 'Ushering';
+    var st = sessionStorage.getItem('desk_code');
+    if (st) { code = st; load(); }
+  } catch (e) {}
+};
+
+function login() {
+  code = document.getElementById('code').value.trim();
+  if (!code) { document.getElementById('loginMsg').innerHTML = '<div class="err">Enter the desk code.</div>'; return; }
+  load();
+}
+
+function leave() {
+  try { sessionStorage.removeItem('desk_code'); } catch (e) {}
+  code = ''; lastData = null;
+  document.getElementById('code').value = '';
+  document.getElementById('main').classList.add('hidden');
+  document.getElementById('login').classList.remove('hidden');
+  document.getElementById('loginMsg').innerHTML = '';
+}
+
+function load() {
+  var team = document.getElementById('team').value;
+  try { localStorage.setItem('desk_team', team); } catch (e) {}
+  document.getElementById('status').textContent = 'Loading...';
+  google.script.run.withSuccessHandler(render).withFailureHandler(function (e) {
+    var shown = document.getElementById('main').classList.contains('hidden');
+    var msg = /No signal|could not be reached|did not answer/i.test(e.message || '')
+      ? 'No signal, and nothing is saved on this phone for this code yet. Open the desk once with a signal, then it works with no signal too.'
+      : 'Could not load: ' + e.message;
+    if (shown) document.getElementById('loginMsg').innerHTML = '<div class="err">' + esc(msg) + '</div>';
+    else document.getElementById('status').textContent = msg;
+  }).getDeskData(code, document.getElementById('programme').value, team, document.getElementById('day').value);
+}
+
+function render(res) {
+  if (!res.ok) {
+    try { sessionStorage.removeItem('desk_code'); } catch (e) {}
+    document.getElementById('main').classList.add('hidden');
+    document.getElementById('login').classList.remove('hidden');
+    document.getElementById('loginMsg').innerHTML = '<div class="err">' + esc(res.message) + '</div>';
+    return;
+  }
+  try { sessionStorage.setItem('desk_code', code); } catch (e) {}
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('main').classList.remove('hidden');
+  lastData = res;
+  document.getElementById('whoLine').textContent = res.who ? 'Signed in as ' + res.who : '';
+  if (res.tags && res.tags.length) document.getElementById('whoLine').textContent += (res.who ? ' | ' : '') + 'Notes: ' + res.tags.join(', ');
+  var ps = document.getElementById('programme');
+  ps.innerHTML = '';
+  res.programmes.forEach(function (p) {
+    var o = document.createElement('option'); o.value = p.name; o.textContent = p.name; ps.appendChild(o);
+  });
+  ps.value = res.programme;
+  document.getElementById('day').value = res.date;
+  document.getElementById('status').textContent = '';
+}
+</script>
+</body>
+</html>
