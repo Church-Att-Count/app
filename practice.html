@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice counting</title><meta name="theme-color" content="#1a73e8">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;color:#111}
+.wrap{max-width:560px;margin:0 auto;padding:12px}
+h1{font-size:22px;margin:8px 0}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.banner{background:#fff7e0;border:1px solid #f0c36d;border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
+.dots{font-size:26px;line-height:1.5;letter-spacing:2px;word-break:break-all}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.row b{flex:0 0 74px}
+input{flex:1;min-width:0;padding:12px;font-size:20px;border:1px solid #ccc;border-radius:8px;text-align:center}
+button{padding:14px;border:0;border-radius:10px;font-size:16px;font-weight:bold;width:100%;margin-top:8px}
+.primary{background:#1a73e8;color:#fff}.light{background:#e5e7eb}
+.res{font-size:16px;line-height:1.5}.good{color:#137333}.bad{color:#b3261e}
+a{color:#1a73e8}
+</style></head><body>
+<div class="wrap">
+<h1>Practice counting</h1>
+<div class="banner"><b>This is only practice.</b> Nothing here is sent anywhere or saved. Your real counts are not touched.</div>
+<div class="card">
+  <div class="small" style="font-size:14px;color:#555">Count the people shown in each row, then type the numbers. Tap Check to see how you did.</div>
+  <div id="rows"></div>
+  <button class="primary" id="chk">Check my numbers</button>
+  <div class="res" id="res"></div>
+  <button class="light" id="again">Try a new one</button>
+</div>
+<div class="card" style="font-size:15px;line-height:1.5">
+  <b>Tips for real counting</b><br>
+  &bull; Count one row at a time, left to right.<br>
+  &bull; Men, women and children are counted separately.<br>
+  &bull; If you lose count, start the row again. Do not guess.<br>
+  &bull; Use "Same as the row above" when two rows are equal.<br>
+  <a href="index.html">Back to counting</a>
+</div>
+</div>
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<script>
+var N = 4, sc = [];
+function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function dots(n, ch) { var s = ''; for (var i = 0; i < n; i++) s += ch + (i % 5 === 4 ? ' ' : ''); return s; }
+function build() {
+  sc = []; var h = '';
+  for (var i = 0; i < N; i++) {
+    var r = { m: rnd(2, 14), w: rnd(3, 16), c: rnd(0, 7) }; sc.push(r);
+    h += '<div style="margin-top:12px"><b>Row ' + (i + 1) + '</b><div class="dots" aria-hidden="true">' +
+      '<span style="color:#1a73e8">' + dots(r.m, '●') + '</span> <span style="color:#d6336c">' + dots(r.w, '●') + '</span> <span style="color:#e08a00">' + dots(r.c, '●') + '</span></div>' +
+      '<div class="small" style="font-size:12px;color:#555">Blue = men, pink = women, orange = children</div>' +
+      '<div class="row"><b>Men</b><input inputmode="numeric" id="m' + i + '"><b>Women</b><input inputmode="numeric" id="w' + i + '"><b>Kids</b><input inputmode="numeric" id="c' + i + '"></div></div>';
+  }
+  document.getElementById('rows').innerHTML = h; document.getElementById('res').innerHTML = '';
+}
+document.getElementById('chk').onclick = function () {
+  var ok = 0, tot = N * 3, wrong = [];
+  sc.forEach(function (r, i) {
+    [['m', 'men'], ['w', 'women'], ['c', 'children']].forEach(function (k) {
+      var v = parseInt(document.getElementById(k[0] + i).value, 10) || 0;
+      if (v === r[k[0]]) ok++; else wrong.push('Row ' + (i + 1) + ' ' + k[1] + ': you typed ' + v + ', the answer is ' + r[k[0]]);
+    });
+  });
+  document.getElementById('res').innerHTML = '<div class="' + (ok === tot ? 'good' : 'bad') + '"><b>' + ok + ' of ' + tot + ' correct.</b></div>' +
+    (wrong.length ? wrong.map(function (w) { return '<div>' + w + '</div>'; }).join('') : '<div class="good">Perfect. You are ready.</div>');
+};
+document.getElementById('again').onclick = build;
+build();
+</script></body></html>

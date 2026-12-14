@@ -172,8 +172,26 @@
   window.addEventListener('offline', function () { state.failed = true; refreshBar(); });
   window.addEventListener('online', function () { state.failed = false; refreshBar(); });
 
+
+  // ---------- look: dark mode and text size (saved on this phone only) ----------
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var st = document.createElement('style');
+  st.textContent = 'html[data-att-theme="dark"]{filter:invert(1) hue-rotate(180deg);background:#111}' +
+    'html[data-att-theme="dark"] canvas,html[data-att-theme="dark"] img,html[data-att-theme="dark"] video{filter:invert(1) hue-rotate(180deg)}' +
+    'html[data-att-size="1"] body{zoom:1.12}html[data-att-size="2"] body{zoom:1.28}' +
+    '@media print{html[data-att-theme="dark"]{filter:none}html[data-att-size="1"] body,html[data-att-size="2"] body{zoom:1}}';
+  document.head.appendChild(st);
+  function applyLook() {
+    var t = lsGet('att_theme', 'auto'), dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-att-theme', dark ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-att-size', lsGet('att_size', '0'));
+  }
+  applyLook();
+  window.attLook = applyLook;
+
   // ---------- version tag, help links and the first-time tour ----------
-  window.ATT_VERSION = '20';
+  window.ATT_VERSION = '22';
   var isLead = /leadership/i.test(location.pathname);
   var kind = isDesk ? 'desk' : isLead ? 'leadership' : isSup ? 'supervisor' : (/(check|poster|guide)/i.test(location.pathname) ? '' : 'counter');
   var TOURS = {
@@ -220,6 +238,49 @@
     }
     draw();
   }
+
+  // ---------- Report a problem: sent to the supervisor's Sheet; kept on the phone and sent later if there is no signal ----------
+  function diag() {
+    var q = 0; try { q = (JSON.parse(localStorage.getItem('att_queue1') || '[]') || []).length; } catch (e) {}
+    return 'online=' + navigator.onLine + '; waiting=' + q + '; screen=' + screen.width + 'x' + screen.height + '; ' + navigator.userAgent.slice(0, 160);
+  }
+  function sendReports() {
+    var list; try { list = JSON.parse(localStorage.getItem('att_reports') || '[]'); } catch (e) { list = []; }
+    if (!list.length || !navigator.onLine || window._rpBusy) return;
+    var item = list[0]; window._rpBusy = true;
+    window.google.script.run.withSuccessHandler(function (r) {
+      window._rpBusy = false;
+      if (r && r.ok) { var cur; try { cur = JSON.parse(localStorage.getItem('att_reports') || '[]'); } catch (e) { cur = []; } cur.shift(); lsSet('att_reports', JSON.stringify(cur)); if (cur.length) sendReports(); }
+    }).withFailureHandler(function () { window._rpBusy = false; }).reportProblem(item);
+  }
+  window.addEventListener('online', function () { setTimeout(sendReports, 1500); });
+  window.addEventListener('load', function () { setTimeout(sendReports, 4000); });
+  function reportBox() {
+    var back = document.createElement('div');
+    back.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.55);z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Arial,sans-serif';
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border-radius:14px;padding:18px;max-width:420px;width:100%;color:#111';
+    box.innerHTML = '<div style="font-weight:bold;font-size:20px;margin-bottom:8px">Report a problem</div>' +
+      '<div style="font-size:14px;color:#555;margin-bottom:8px">Tell us what went wrong. Your report goes to the supervisor. It never includes your counts or any PIN.</div>' +
+      '<input id="rpName" placeholder="Your name (optional)" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px;margin-bottom:8px">' +
+      '<textarea id="rpMsg" rows="4" placeholder="What happened?" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px"></textarea>' +
+      '<div id="rpNote" style="font-size:14px;margin-top:6px;min-height:18px"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button id="rpCancel" style="flex:1;padding:12px;border:0;border-radius:10px;background:#e5e7eb;font-size:16px">Cancel</button><button id="rpSend" style="flex:1;padding:12px;border:0;border-radius:10px;background:#1a73e8;color:#fff;font-weight:bold;font-size:16px">Send</button></div>';
+    back.appendChild(box); document.body.appendChild(back);
+    try { box.querySelector('#rpName').value = localStorage.getItem('att_name') || ''; } catch (e) {}
+    box.querySelector('#rpCancel').onclick = function () { back.remove(); };
+    box.querySelector('#rpSend').onclick = function () {
+      var m = box.querySelector('#rpMsg').value.trim();
+      if (!m) { box.querySelector('#rpNote').textContent = 'Please write what happened.'; return; }
+      var item = { name: box.querySelector('#rpName').value.trim(), page: kind || 'page', version: window.ATT_VERSION, message: m, diag: diag() };
+      var list; try { list = JSON.parse(localStorage.getItem('att_reports') || '[]'); } catch (e) { list = []; }
+      list.push(item); lsSet('att_reports', JSON.stringify(list.slice(-10)));
+      box.querySelector('#rpNote').textContent = navigator.onLine ? 'Thank you. Sending...' : 'Saved. It will be sent when you have a signal.';
+      sendReports();
+      setTimeout(function () { back.remove(); }, 1400);
+    };
+  }
+  window.attReport = reportBox;
   window.attTour = function () { showTour(true); };
   document.addEventListener('DOMContentLoaded', function () {
     if (!document.body || document.getElementById('verTag')) return;
@@ -236,6 +297,20 @@
       link('Check my phone', function () { location.href = 'check.html'; });
       link('Help', function () { location.href = 'guide.html'; });
       if (TOURS[kind]) link('Show tour', function () { showTour(true); });
+      if (kind === 'counter') link('Practice', function () { location.href = 'practice.html'; });
+      link('Report a problem', reportBox);
+    }
+    if (kind || /(check|guide|practice)/i.test(location.pathname)) {
+      var tl = ['auto', 'light', 'dark'], tn = { auto: 'Look: auto', light: 'Look: light', dark: 'Look: dark' };
+      var sz = ['0', '1', '2'], sn = { '0': 'Text: normal', '1': 'Text: large', '2': 'Text: largest' };
+      var a1 = document.createElement('a'); a1.href = '#'; a1.style.color = '#1a73e8';
+      a1.textContent = tn[lsGet('att_theme', 'auto')] || tn.auto;
+      a1.onclick = function (e) { e.preventDefault(); var c = lsGet('att_theme', 'auto'); var n = tl[(tl.indexOf(c) + 1) % 3]; lsSet('att_theme', n); a1.textContent = tn[n]; applyLook(); };
+      var a2 = document.createElement('a'); a2.href = '#'; a2.style.color = '#1a73e8';
+      a2.textContent = sn[lsGet('att_size', '0')] || sn['0'];
+      a2.onclick = function (e) { e.preventDefault(); var c = lsGet('att_size', '0'); var n = sz[(sz.indexOf(c) + 1) % 3]; lsSet('att_size', n); a2.textContent = sn[n]; applyLook(); };
+      var br = document.createElement('div'); br.style.marginTop = '6px';
+      br.appendChild(a1); br.appendChild(document.createTextNode(' · ')); br.appendChild(a2); v.appendChild(br);
     }
     document.body.appendChild(v);
   });

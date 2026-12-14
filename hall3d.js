@@ -8,14 +8,13 @@
   // name, x1, y1, x2, y2 (plan px), rows, total seats, options
   var B = [];
   function add(n, x1, y1, x2, y2, rows, total, o) { B.push({ name: n, x1: x1 / 10, y1: y1 / 10, x2: x2 / 10, y2: y2 / 10, rows: rows, total: total, o: o || {} }); }
-  // Honour (pastors): rows run left to right
-  add('Honour 1', 1081, 150, 1531, 275, 8, 48, { rowsAlongX: true });
-  add('Honour 2', 1077, 302, 1531, 441, 8, 48, { rowsAlongX: true });
-  add('Honour 3', 1116, 463, 1529, 603, 7, 35, { rowsAlongX: true });
-  // Choir (Glory side)
-  add('Choir 1', 112, 147, 402, 270, 4, 32);
-  add('Choir 2', 110, 297, 402, 413, 4, 24);
-  add('Choir 3', 108, 435, 400, 597, 3, 33);
+  // Honour (pastors) sit on the right of the altar and face left toward it; the Choir sits on the left and faces right toward it.
+  add('Honour 1', 1081, 150, 1531, 275, 8, 40, { rowsAlongX: true, face: 'L' });
+  add('Honour 2', 1077, 302, 1531, 441, 8, 40, { rowsAlongX: true, face: 'L' });
+  add('Honour 3', 1116, 463, 1529, 603, 7, 42, { rowsAlongX: true, face: 'L' });
+  add('Choir 1', 112, 147, 402, 270, 7, 35, { rowsAlongX: true, face: 'R' });
+  add('Choir 2', 110, 297, 402, 413, 6, 24, { rowsAlongX: true, face: 'R' });
+  add('Choir 3', 108, 435, 400, 597, 6, 36, { rowsAlongX: true, face: 'R' });
   // first three rows of the main floor
   var colsA = [[68, 228], [262, 368], [398, 640], [671, 960], [997, 1188], [1222, 1338], [1376, 1525]];
   var colsB = [[68, 225], [260, 366], [397, 638], [669, 955], [993, 1185], [1218, 1334], [1371, 1521]];
@@ -92,7 +91,7 @@
       var r2 = c[0], s2 = c[1];
       var x = alongX ? b.x1 + (s2 + 0.5) * cw : b.x1 + (r2 + 0.5) * cw;
       var y = alongX ? b.y1 + (r2 + 0.5) * ch : b.y1 + (s2 + 0.5) * ch;
-      CHAIRS.push({ b: bi, x: x, y: y, w: Math.min(cw * 0.72, 1.7), h: Math.min(ch * 0.62, 2.1) });
+      CHAIRS.push(b.o.face ? { b: bi, x: x, y: y, f: b.o.face, w: Math.min(cw * 0.62, 2.1), h: Math.min(ch * 0.72, 1.7) } : { b: bi, x: x, y: y, w: Math.min(cw * 0.72, 1.7), h: Math.min(ch * 0.62, 2.1) });
     });
   });
   var MAXX = 160, MAXY = 232, CX = 80, CY = 116;
@@ -227,7 +226,12 @@
         var c = o.c, b = B[c.b], inf = info(b.name), base = chairColors(inf);
         var lift = inf.glow ? 0.6 * pulse : 0;
         var x1 = c.x - c.w / 2, x2 = c.x + c.w / 2, y1 = c.y - c.h / 2, y2 = c.y + c.h / 2;
-        if (simple) {
+        if (c.f) {                                   // sideways chairs: the backrest is on the far side from the altar
+          var bx1 = c.f === 'L' ? x2 - c.w * 0.22 : x1, bx2 = c.f === 'L' ? x2 : x1 + c.w * 0.22;
+          var sx1 = c.f === 'L' ? x1 : bx2, sx2 = c.f === 'L' ? bx1 : x2;
+          cuboid(sx1, y1, sx2, y2, lift, 1 + lift, shade(base, 0.9));
+          cuboid(bx1, y1, bx2, y2, lift, 2.7 + lift, base);
+        } else if (simple) {
           poly([P(x1, y1, 1 + lift), P(x2, y1, 1 + lift), P(x2, y2, 1 + lift), P(x1, y2, 1 + lift)], shade(base, 1.12), null);
           poly([P(x1, y2, 1 + lift), P(x2, y2, 1 + lift), P(x2, y2, 2.6 + lift), P(x1, y2, 2.6 + lift)], shade(base, 0.7), null);
         } else {
@@ -257,6 +261,31 @@
       [['HONOUR', 154, 25], ['GRACE', 154, 82], ['VICTORY', 154, 135], ['FAVOUR', 154, 183], ['BLESSING', 6.5, 76], ['PEACE', 6.5, 134], ['MERCY', 6.5, 183], ['CHOIR', 6.5, 30]].forEach(function (t) {
         label(t[0], t[1], t[2], 0.3, Math.max(7, fs - 3), '#166534', true);
       });
+
+      // the person: stands at the cluster being counted, or at the Faith door; a dashed arrow shows the way to the next cluster
+      if (opts.who) {
+        var w = opts.who() || {}, at = B[NAMES[w.at]], nx = B[NAMES[w.next]];
+        var px = at ? (at.x1 + at.x2) / 2 : 80, py = at ? at.y2 + 1.6 : 224;
+        if (at && nx && w.at !== w.next) {
+          var qx = (nx.x1 + nx.x2) / 2, qy = (nx.y1 + nx.y2) / 2, dx = qx - px, dy = qy - py, L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L;
+          var ph = ((Date.now() - st.t0) / 900) % 1;
+          ctx.strokeStyle = '#ea580c'; ctx.lineWidth = Math.max(2, st.S * 0.6); ctx.setLineDash([st.S * 1.6, st.S * 1.1]); ctx.lineDashOffset = -ph * st.S * 2.7;
+          var a0 = P(px, py, 0.4), a1 = P(qx - ux * 4, qy - uy * 4, 0.4); ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke(); ctx.setLineDash([]);
+          var hx = qx - ux * 3, hy = qy - uy * 3, nxp = -uy, nyp = ux;
+          var h1 = P(hx + ux * 3, hy + uy * 3, 0.4), h2 = P(hx + nxp * 2.2, hy + nyp * 2.2, 0.4), h3 = P(hx - nxp * 2.2, hy - nyp * 2.2, 0.4);
+          poly([h1, h2, h3], '#ea580c', '#fff', 1.5);
+        }
+        var bob = Math.abs(Math.sin((Date.now() - st.t0) / 260)) * 0.9;
+        var f0 = P(px, py, 0), sh = P(px, py, 0);
+        ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(f0.x, f0.y, st.S * 1.5, st.S * 0.7, 0, 0, 7); ctx.fill();
+        cuboid(px - 0.7, py - 0.4, px - 0.1, py + 0.4, bob, 3.4 + bob, '#1e3a8a');      // legs
+        cuboid(px + 0.1, py - 0.4, px + 0.7, py + 0.4, bob, 3.4 + bob, '#1e3a8a');
+        cuboid(px - 1, py - 0.6, px + 1, py + 0.6, 3.4 + bob, 7 + bob, '#ea580c');      // body
+        var hd = P(px, py, 8.4 + bob), hr = Math.max(3, st.S * 0.95);
+        ctx.fillStyle = '#fcd9b6'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(hd.x, hd.y, hr, 0, 7); ctx.fill(); ctx.stroke();
+        label(at ? 'YOU: ' + w.at : 'YOU', px, py, 12.6 + bob, Math.max(8, fs - 1), '#9a3412', true);
+        if (nx && at && w.at !== w.next) label('Next: ' + w.next, (nx.x1 + nx.x2) / 2, nx.y1 - 1.2, 6, Math.max(8, fs - 1), '#9a3412', true);
+      }
       var showAll = st.S > 3.2;
       B.forEach(function (b) {
         var inf = info(b.name), wpx = Math.abs(b.x2 - b.x1) * st.S, nm = b.name;
@@ -268,7 +297,7 @@
     var last = 0;
     function loop(t) {
       if (st.stop) return;
-      var animating = anyGlow && (t - last > 70);
+      var animating = (anyGlow || !!opts.who) && (t - last > 70);
       if (st.dirty || animating) { st.dirty = false; last = t; draw(); }
       st.raf = requestAnimationFrame(loop);
     }
@@ -360,7 +389,7 @@
     d.querySelector('#hvT').textContent = o.title || 'Hall view';
     function legend() { d.querySelector('#hvL').innerHTML = o.legend ? o.legend() : ''; }
     function sheet(h) { d.querySelector('#hvS').innerHTML = h || ''; }
-    v = create(c, { info: o.info, onPick: function (n) { if (o.onPick) o.onPick(n, sheet, close); } });
+    v = create(c, { info: o.info, who: o.who, onPick: function (n) { if (o.onPick) o.onPick(n, sheet, close); } });
     function close() { v.stop(); d.remove(); if (o.onClose) o.onClose(); }
     d.addEventListener('click', function (e) {
       var a = e.target.getAttribute && e.target.getAttribute('data-a'), m = e.target.getAttribute && e.target.getAttribute('data-m');

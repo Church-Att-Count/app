@@ -500,6 +500,24 @@
       <div id="tyList"></div>
     </div>
 
+    <div class="card bo" id="v21Card">
+      <h2>Close the day, summaries and backups</h2>
+      <div class="small">Closing the day sends the final report and saves a frozen copy of the whole Sheet in Drive, so the day's numbers can never be lost or changed by mistake. It applies to <b id="cdCtx"></b>.</div>
+      <div class="small" id="cdState"></div>
+      <button class="primary" onclick="cdClose()">Close the day and send the report</button>
+      <div class="small" id="cdMsg"></div>
+      <hr style="border:0;border-top:1px solid #e5e7eb;margin:14px 0">
+      <h3 style="margin:0 0 6px">Monthly and yearly summary</h3>
+      <div class="small">Uses the saved history of the programme and team chosen at the top.</div>
+      <button class="light" onclick="sumLoad()">Show summary</button>
+      <div id="sumBox"></div>
+      <hr style="border:0;border-top:1px solid #e5e7eb;margin:14px 0">
+      <h3 style="margin:0 0 6px">Backups</h3>
+      <div class="small">A copy is made every night, one more every Monday, and one at each closed day. To go back to an old copy, open it from the list and use File &gt; Make a copy, or ask for help. Your live Sheet is never overwritten by this app.</div>
+      <div class="btns"><button class="light" onclick="bkList()">Show my backups</button><button class="light" onclick="bkWeekly()">Make a weekly backup now</button></div>
+      <div id="bkBox" class="small"></div>
+    </div>
+
     <div class="card" id="scrCard">
       <h2>Big screen and hall map</h2>
       <div class="small">Big screen: huge live totals for a projector or TV (keeps refreshing). Hall map: every cluster as a tile, coloured by status or by how full its seats are.</div>
@@ -792,7 +810,7 @@ function render(res) {
   renderMsgNow();
   renderDirect();
   renderTransfer();
-  renderV18();
+  renderV18(); try { cdRefresh(); } catch (e) {}
   if (!timer) timer = setInterval(load, 30000);
 }
 
@@ -3078,6 +3096,69 @@ function hall3dOpen(mode) {
   });
 }
 
+
+// ---------- v21: close the day, summaries, backups ----------
+function cdRefresh() {
+  var c = document.getElementById('cdCtx'); if (!c || !lastData) return;
+  c.textContent = lastData.programme + ' on ' + lastData.date;
+  google.script.run.withSuccessHandler(function (r) {
+    document.getElementById('cdState').textContent = r && r.ok && r.closed ? 'Already closed at ' + r.closed + '. You can close again to send an updated report.' : 'Not closed yet.';
+  }).withFailureHandler(function () {}).getDayStatus(pin, lastData.programme, lastData.date);
+}
+function cdClose() {
+  if (!lastData) { alert('Load a programme first.'); return; }
+  askConfirm('Close ' + lastData.programme + ' on ' + lastData.date + '? The final report is sent to your chosen people and a frozen copy of the Sheet is saved in Drive.', function () {
+    var m = document.getElementById('cdMsg'); m.textContent = 'Working. This can take a minute...';
+    google.script.run.withSuccessHandler(function (r) {
+      m.innerHTML = ((r && r.steps) || [(r && r.message) || 'Done.']).map(esc).join('<br>');
+      if (r && r.archive) m.innerHTML += '<br><a href="' + esc(r.archive) + '" target="_blank" rel="noopener">Open the frozen copy</a>';
+      cdRefresh();
+    }).withFailureHandler(function (e) { m.textContent = 'Could not close: ' + e.message; })
+      .closeDay(pin, lastData.programme, lastData.date);
+  });
+}
+var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function sumLoad() {
+  var box = document.getElementById('sumBox'); box.innerHTML = '<div class="small">Loading...</div>';
+  google.script.run.withSuccessHandler(function (h) {
+    if (!h || !h.ok || !h.dates || !h.dates.length) { box.innerHTML = '<div class="small">No history yet.</div>'; return; }
+    var mo = {}, yr = {};
+    h.dates.forEach(function (x) {
+      var p = String(x.date).split('-'), ym = p[0] + '-' + p[1];
+      (mo[ym] = mo[ym] || { y: p[0], m: +p[1], t: [] }).t.push(x.total);
+      (yr[p[0]] = yr[p[0]] || []).push(x.total);
+    });
+    var sum = function (a) { return a.reduce(function (q, z) { return q + z; }, 0); };
+    var out = '<div class="scroll"><table class="cmp"><tr><th>Month</th><th>Services</th><th>Average</th><th>Best</th></tr>';
+    Object.keys(mo).sort().reverse().slice(0, 12).forEach(function (k) {
+      var o = mo[k]; out += '<tr><td>' + MONTHS[o.m - 1] + ' ' + o.y + '</td><td>' + o.t.length + '</td><td>' + Math.round(sum(o.t) / o.t.length) + '</td><td>' + Math.max.apply(null, o.t) + '</td></tr>';
+    });
+    out += '</table></div><div class="scroll"><table class="cmp"><tr><th>Year</th><th>Services</th><th>Average</th><th>Best</th><th>Total</th></tr>';
+    Object.keys(yr).sort().reverse().forEach(function (k) {
+      var a = yr[k]; out += '<tr><td>' + k + '</td><td>' + a.length + '</td><td>' + Math.round(sum(a) / a.length) + '</td><td>' + Math.max.apply(null, a) + '</td><td>' + sum(a) + '</td></tr>';
+    });
+    out += '</table></div>';
+    var d = h.dates, a = d.slice(0, 4), b = d.slice(4, 8);
+    if (a.length && b.length) {
+      var av = sum(a.map(function (x) { return x.total; })) / a.length, bv = sum(b.map(function (x) { return x.total; })) / b.length, df = Math.round(av - bv);
+      out += '<div class="msgnow">Last ' + a.length + ' services average <b>' + Math.round(av) + '</b>; the ' + b.length + ' before that averaged <b>' + Math.round(bv) + '</b> (' + (df >= 0 ? '+' : '') + df + ').</div>';
+    }
+    box.innerHTML = out + '<div class="small">Based on the last ' + d.length + ' saved dates.</div>';
+  }).withFailureHandler(function (e) { box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; })
+    .getHistory(pin, document.getElementById('programme').value, document.getElementById('team').value, 156);
+}
+function bkList() {
+  var b = document.getElementById('bkBox'); b.textContent = 'Loading...';
+  google.script.run.withSuccessHandler(function (r) {
+    if (!r || !r.ok) { b.textContent = (r && r.message) || 'Could not load.'; return; }
+    b.innerHTML = r.list.length ? r.list.map(function (x) { return '<div style="padding:4px 0">' + esc(x.kind) + ' &middot; ' + esc(x.at) + ' &middot; <a href="' + esc(x.url) + '" target="_blank" rel="noopener">Open</a></div>'; }).join('') : 'No backups yet.';
+  }).withFailureHandler(function (e) { b.textContent = 'Could not load: ' + e.message; }).getBackupList(pin);
+}
+function bkWeekly() {
+  var b = document.getElementById('bkBox'); b.textContent = 'Making a backup...';
+  google.script.run.withSuccessHandler(function (r) { b.textContent = r && r.ok ? 'Done: ' + r.name : ((r && r.message) || 'Could not.'); })
+    .withFailureHandler(function (e) { b.textContent = 'Could not: ' + e.message; }).weeklyBackupNow(pin);
+}
 // ---------- Share the report as a PDF (WhatsApp, email ...) ----------
 function sharePdfNow() {
   if (!pdfBlob) return;
