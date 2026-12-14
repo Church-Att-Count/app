@@ -9,13 +9,13 @@
   var B = [];
   function add(n, x1, y1, x2, y2, rows, total, o) { B.push({ name: n, x1: x1 / 10, y1: y1 / 10, x2: x2 / 10, y2: y2 / 10, rows: rows, total: total, o: o || {} }); }
   // Honour (pastors): rows run left to right
-  add('Honour 1', 1081, 150, 1531, 275, 8, 48, { rowsAlongX: true });
-  add('Honour 2', 1077, 302, 1531, 441, 8, 48, { rowsAlongX: true });
-  add('Honour 3', 1116, 463, 1529, 603, 7, 35, { rowsAlongX: true });
+  add('Honour 1', 1081, 150, 1531, 275, 8, 48, { rowsAlongX: true, face: 'left' });
+  add('Honour 2', 1077, 302, 1531, 441, 8, 48, { rowsAlongX: true, face: 'left' });
+  add('Honour 3', 1116, 463, 1529, 603, 7, 35, { rowsAlongX: true, face: 'left' });
   // Choir (Glory side)
-  add('Choir 1', 112, 147, 402, 270, 4, 32);
-  add('Choir 2', 110, 297, 402, 413, 4, 24);
-  add('Choir 3', 108, 435, 400, 597, 3, 33);
+  add('Choir 1', 112, 147, 402, 270, 4, 32, { rowsAlongX: true, face: 'right' });
+  add('Choir 2', 110, 297, 402, 413, 4, 24, { rowsAlongX: true, face: 'right' });
+  add('Choir 3', 108, 435, 400, 597, 3, 33, { rowsAlongX: true, face: 'right' });
   // first three rows of the main floor
   var colsA = [[68, 228], [262, 368], [398, 640], [671, 960], [997, 1188], [1222, 1338], [1376, 1525]];
   var colsB = [[68, 225], [260, 366], [397, 638], [669, 955], [993, 1185], [1218, 1334], [1371, 1521]];
@@ -92,7 +92,7 @@
       var r2 = c[0], s2 = c[1];
       var x = alongX ? b.x1 + (s2 + 0.5) * cw : b.x1 + (r2 + 0.5) * cw;
       var y = alongX ? b.y1 + (r2 + 0.5) * ch : b.y1 + (s2 + 0.5) * ch;
-      CHAIRS.push({ b: bi, x: x, y: y, w: Math.min(cw * 0.72, 1.7), h: Math.min(ch * 0.62, 2.1) });
+      CHAIRS.push({ b: bi, x: x, y: y, w: Math.min(cw * 0.72, 1.7), h: Math.min(ch * 0.62, 2.1), face: b.o.face || 'front' });
     });
   });
   var MAXX = 160, MAXY = 232, CX = 80, CY = 116;
@@ -199,9 +199,16 @@
         var zs = 0.9 + lift;
         // seat (top) and backrest (toward the back, away from the altar)
         poly([P(x1, y1, zs), P(x2, y1, zs), P(x2, y2, zs), P(x1, y2, zs)], base, null);
-        var yb = y2;
-        poly([P(x1, yb, zs), P(x2, yb, zs), P(x2, yb, zs + 1.5), P(x1, yb, zs + 1.5)], shade(base, 0.72), null);
-        poly([P(x1, y1, 0), P(x2, y1, 0), P(x2, y1, zs), P(x1, y1, zs)], shade(base, 0.6), null);
+        if (c.face === 'left') {
+          poly([P(x2, y1, zs), P(x2, y2, zs), P(x2, y2, zs + 1.5), P(x2, y1, zs + 1.5)], shade(base, 0.72), null);
+          poly([P(x1, y1, 0), P(x1, y2, 0), P(x1, y2, zs), P(x1, y1, zs)], shade(base, 0.6), null);
+        } else if (c.face === 'right') {
+          poly([P(x1, y1, zs), P(x1, y2, zs), P(x1, y2, zs + 1.5), P(x1, y1, zs + 1.5)], shade(base, 0.72), null);
+          poly([P(x2, y1, 0), P(x2, y2, 0), P(x2, y2, zs), P(x2, y1, zs)], shade(base, 0.6), null);
+        } else {
+          poly([P(x1, y2, zs), P(x2, y2, zs), P(x2, y2, zs + 1.5), P(x1, y2, zs + 1.5)], shade(base, 0.72), null);
+          poly([P(x1, y1, 0), P(x2, y1, 0), P(x2, y1, zs), P(x1, y1, zs)], shade(base, 0.6), null);
+        }
       });
       // doors
       var door = '#16a34a';
