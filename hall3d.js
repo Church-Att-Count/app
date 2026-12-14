@@ -238,25 +238,35 @@
     }
     function loop() { if (st.stop) return; draw(); st.raf = requestAnimationFrame(loop); }
     // controls
-    var ptrs = {}, lastD = 0, moved = 0, startT = 0;
+    var ptrs = {}, lastD = 0, lastMid = null, moved = 0, startT = 0;
     canvas.style.touchAction = 'none';
-    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; moved = 0; startT = Date.now(); lastD = 0; });
+    canvas.addEventListener('pointerdown', function (e) {
+      canvas.setPointerCapture(e.pointerId);
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType };
+      moved = 0; startT = Date.now(); lastD = 0; lastMid = null;
+    });
     canvas.addEventListener('pointermove', function (e) {
       var p = ptrs[e.pointerId]; if (!p) return;
       var ids = Object.keys(ptrs);
       if (ids.length === 2) {
         var o = ptrs[ids[0] === String(e.pointerId) ? ids[1] : ids[0]];
+        var oldMid = lastMid || { x: (p.x + o.x) / 2, y: (p.y + o.y) / 2 };
         p.x = e.clientX; p.y = e.clientY;
         var d = Math.hypot(p.x - o.x, p.y - o.y);
         if (lastD) st.zoom = Math.max(0.7, Math.min(6, st.zoom * d / lastD));
-        lastD = d; moved = 99; return;
+        var mid = { x: (p.x + o.x) / 2, y: (p.y + o.y) / 2 };
+        st.panX += mid.x - oldMid.x; st.panY += mid.y - oldMid.y;
+        lastD = d; lastMid = mid; moved = 99; return;
       }
       var dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
-      if (e.shiftKey || st.zoom > 1.5 && e.buttons === 2) { st.panX += dx; st.panY += dy; }
+      // On touch screens, a one-finger drag pans once the hall is enlarged;
+      // at the overview it remains a rotate gesture. Desktop keeps modifier/right-drag pan.
+      if ((p.type === 'touch' || p.type === 'pen') && st.zoom > 1.08 || e.shiftKey || st.zoom > 1.5 && e.buttons === 2) { st.panX += dx; st.panY += dy; }
       else { st.yaw += dx * 0.008; st.pitch = Math.max(0, Math.min(80 * Math.PI / 180, st.pitch + dy * 0.006)); }
     });
     function up(e) {
       var p = ptrs[e.pointerId]; delete ptrs[e.pointerId]; lastD = 0;
+      lastMid = null;
       if (p && moved < 8 && Date.now() - startT < 500) pick(e.clientX, e.clientY);
     }
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -319,7 +329,10 @@
     d.appendChild(css); document.body.appendChild(d);
     var c = d.querySelector('canvas'), v;
     d.querySelector('#hvT').textContent = o.title || 'Hall view';
-    function legend() { d.querySelector('#hvL').innerHTML = o.legend ? o.legend() : ''; }
+    function legend() {
+      d.querySelector('#hvL').innerHTML = (o.legend ? o.legend() : '') +
+        '<span style="display:block;margin-top:4px;color:#475569">Touch: drag to rotate; pinch to zoom and move; after zooming, drag with one finger to pan. Tap a section for details.</span>';
+    }
     function sheet(h) { d.querySelector('#hvS').innerHTML = h || ''; }
     v = create(c, { info: o.info, onPick: function (n) { if (o.onPick) o.onPick(n, sheet, close); } });
     function close() { v.stop(); d.remove(); if (o.onClose) o.onClose(); }
