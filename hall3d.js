@@ -9,13 +9,13 @@
   var B = [];
   function add(n, x1, y1, x2, y2, rows, total, o) { B.push({ name: n, x1: x1 / 10, y1: y1 / 10, x2: x2 / 10, y2: y2 / 10, rows: rows, total: total, o: o || {} }); }
   // Honour (pastors): rows run left to right
-  add('Honour 1', 1081, 150, 1531, 275, 8, 48, { rowsAlongX: true, face: 'left' });
-  add('Honour 2', 1077, 302, 1531, 441, 8, 48, { rowsAlongX: true, face: 'left' });
-  add('Honour 3', 1116, 463, 1529, 603, 7, 35, { rowsAlongX: true, face: 'left' });
+  add('Honour 1', 1081, 150, 1531, 275, 8, 48, { rowsAlongX: true });
+  add('Honour 2', 1077, 302, 1531, 441, 8, 48, { rowsAlongX: true });
+  add('Honour 3', 1116, 463, 1529, 603, 7, 35, { rowsAlongX: true });
   // Choir (Glory side)
-  add('Choir 1', 112, 147, 402, 270, 4, 32, { rowsAlongX: true, face: 'right' });
-  add('Choir 2', 110, 297, 402, 413, 4, 24, { rowsAlongX: true, face: 'right' });
-  add('Choir 3', 108, 435, 400, 597, 3, 33, { rowsAlongX: true, face: 'right' });
+  add('Choir 1', 112, 147, 402, 270, 4, 32);
+  add('Choir 2', 110, 297, 402, 413, 4, 24);
+  add('Choir 3', 108, 435, 400, 597, 3, 33);
   // first three rows of the main floor
   var colsA = [[68, 228], [262, 368], [398, 640], [671, 960], [997, 1188], [1222, 1338], [1376, 1525]];
   var colsB = [[68, 225], [260, 366], [397, 638], [669, 955], [993, 1185], [1218, 1334], [1371, 1521]];
@@ -92,7 +92,7 @@
       var r2 = c[0], s2 = c[1];
       var x = alongX ? b.x1 + (s2 + 0.5) * cw : b.x1 + (r2 + 0.5) * cw;
       var y = alongX ? b.y1 + (r2 + 0.5) * ch : b.y1 + (s2 + 0.5) * ch;
-      CHAIRS.push({ b: bi, x: x, y: y, w: Math.min(cw * 0.72, 1.7), h: Math.min(ch * 0.62, 2.1), face: b.o.face || 'front' });
+      CHAIRS.push({ b: bi, x: x, y: y, w: Math.min(cw * 0.72, 1.7), h: Math.min(ch * 0.62, 2.1) });
     });
   });
   var MAXX = 160, MAXY = 232, CX = 80, CY = 116;
@@ -102,10 +102,10 @@
   function create(canvas, opts) {
     opts = opts || {};
     var ctx = canvas.getContext('2d');
-    var st = { yaw: 0, pitch: 58 * Math.PI / 180, zoom: 1, panX: 0, panY: 0, W: 0, H: 0, dpr: 1, raf: 0, t0: Date.now() };
-    var infoCache = {};
+    var st = { yaw: 0, pitch: 58 * Math.PI / 180, zoom: 1, panX: 0, panY: 0, W: 0, H: 0, dpr: 1, raf: 0, t0: Date.now(), dirty: true, moving: 0, panMode: false, S: 1 };
+    var infoCache = {}, anyGlow = false;
     function info(name) { return infoCache[name] || {}; }
-    function refreshInfo() { infoCache = {}; if (opts.info) B.forEach(function (b) { infoCache[b.name] = opts.info(b.name) || {}; }); }
+    function refreshInfo() { infoCache = {}; anyGlow = false; if (opts.info) B.forEach(function (b) { var i = opts.info(b.name) || {}; infoCache[b.name] = i; if (i.glow) anyGlow = true; }); st.dirty = true; }
     function proj(x, y, z) {
       var dx = x - CX, dy = y - CY, cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
       var rx = dx * cy - dy * sy, ry = dx * sy + dy * cy;
@@ -114,19 +114,25 @@
       return { x: st.W / 2 + st.panX + rx * st.S * k, y: st.H / 2 + st.panY + (ry * cp - z * sp) * st.S * k, d: depth };
     }
     function fit() {
-      st.S = 1;
-      var pts = [[0, 0], [MAXX, 0], [MAXX, MAXY], [0, MAXY]].map(function (p) { return proj(p[0], p[1], 0); });
+      var keep = { panX: st.panX, panY: st.panY }; st.S = 1; st.panX = 0; st.panY = 0;
+      var pts = [[0, 0, 0], [MAXX, 0, 0], [MAXX, MAXY, 0], [0, MAXY, 0], [0, 0, 9], [MAXX, 0, 9]].map(function (q) { return proj(q[0], q[1], q[2]); });
       var x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
-      pts.forEach(function (p) { x1 = Math.min(x1, p.x); x2 = Math.max(x2, p.x); y1 = Math.min(y1, p.y); y2 = Math.max(y2, p.y); });
-      var bw = x2 - x1, bh = y2 - y1 + 14;
-      st.S = Math.min(st.W * 0.97 / bw, st.H * 0.97 / bh) * st.zoom;
+      pts.forEach(function (q) { x1 = Math.min(x1, q.x); x2 = Math.max(x2, q.x); y1 = Math.min(y1, q.y); y2 = Math.max(y2, q.y); });
+      st.S = Math.min(st.W * 0.97 / (x2 - x1), st.H * 0.97 / (y2 - y1 + 10)) * st.zoom;
+      st.panX = keep.panX; st.panY = keep.panY;
     }
     function resize() {
       var r = canvas.getBoundingClientRect();
       st.dpr = Math.min(2, window.devicePixelRatio || 1);
       st.W = Math.max(50, r.width); st.H = Math.max(50, r.height);
       canvas.width = Math.round(st.W * st.dpr); canvas.height = Math.round(st.H * st.dpr);
-      draw();
+      st.dirty = true;
+    }
+    function shade(hex, f) {
+      var m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex;
+      var n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      r = Math.max(0, Math.min(255, Math.round(r * f))); g = Math.max(0, Math.min(255, Math.round(g * f))); b = Math.max(0, Math.min(255, Math.round(b * f)));
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
     }
     function poly(pts, fill, stroke, lw) {
       ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
@@ -135,149 +141,164 @@
       if (fill) { ctx.fillStyle = fill; ctx.fill(); }
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
     }
-    function box(x1, y1, x2, y2, z0, z1, top, side) {   // simple raised slab
-      var P = function (x, y, z) { return proj(x, y, z); };
-      var faces = [
-        { pts: [P(x1, y2, z0), P(x2, y2, z0), P(x2, y2, z1), P(x1, y2, z1)], c: side },
-        { pts: [P(x2, y1, z0), P(x2, y2, z0), P(x2, y2, z1), P(x2, y1, z1)], c: side },
-        { pts: [P(x1, y1, z0), P(x1, y2, z0), P(x1, y2, z1), P(x1, y1, z1)], c: side },
-        { pts: [P(x1, y1, z0), P(x2, y1, z0), P(x2, y1, z1), P(x1, y1, z1)], c: side },
-        { pts: [P(x1, y1, z1), P(x2, y1, z1), P(x2, y2, z1), P(x1, y2, z1)], c: top }];
-      faces.sort(function (a, b) { return (a.pts[0].d + a.pts[2].d) - (b.pts[0].d + b.pts[2].d); });
-      faces.forEach(function (f) { poly(f.pts, f.c, '#0003', 0.5); });
+    // light comes from the front-left above; brightness of a face from its outward direction in the hall
+    var LX = -0.45, LY = 0.35, LZ = 0.82;
+    function lit(nx, ny, nz) { var d = nx * LX + ny * LY + nz * LZ; return 0.5 + 0.5 * Math.max(0, d); }
+    // a solid block: draws only the faces that point toward the viewer
+    function cuboid(x1, y1, x2, y2, z0, z1, col, noTop) {
+      var cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), sp = Math.sin(st.pitch), cp = Math.cos(st.pitch);
+      // view direction toward the camera in hall coordinates
+      var vx = -sy * sp, vy = cy * sp, vz = cp;
+      var P = proj, f = [];
+      if (vy > 0) f.push([[P(x1, y2, z0), P(x2, y2, z0), P(x2, y2, z1), P(x1, y2, z1)], lit(0, 1, 0)]);
+      if (vy < 0) f.push([[P(x1, y1, z0), P(x2, y1, z0), P(x2, y1, z1), P(x1, y1, z1)], lit(0, -1, 0)]);
+      if (vx > 0) f.push([[P(x2, y1, z0), P(x2, y2, z0), P(x2, y2, z1), P(x2, y1, z1)], lit(1, 0, 0)]);
+      if (vx < 0) f.push([[P(x1, y1, z0), P(x1, y2, z0), P(x1, y2, z1), P(x1, y1, z1)], lit(-1, 0, 0)]);
+      if (!noTop) f.push([[P(x1, y1, z1), P(x2, y1, z1), P(x2, y2, z1), P(x1, y2, z1)], lit(0, 0, 1)]);
+      f.forEach(function (q) { poly(q[0], shade(col, q[1] * 1.08), null); });
     }
-    function shade(hex, f) {
-      var m = /^#([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex;
-      var n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-      r = Math.max(0, Math.min(255, Math.round(r * f))); g = Math.max(0, Math.min(255, Math.round(g * f))); b = Math.max(0, Math.min(255, Math.round(b * f)));
-      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+    function drawFloor() {
+      var P = proj;
+      var g = ctx.createLinearGradient(0, 0, 0, st.H); g.addColorStop(0, '#dbe3ee'); g.addColorStop(1, '#f1f5f9');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, st.W, st.H);
+      // soft shadow outside the hall
+      poly([P(0, 4, 0), P(160, 4, 0), P(160, 233, 0), P(0, 233, 0)], 'rgba(15,23,42,.10)', null);
+      poly([P(3.8, 8.5, 0), P(156, 8.5, 0), P(156, 228, 0), P(3.8, 228, 0)], '#efe7d6', '#64748b', 1.5);
+      // floor boards
+      ctx.strokeStyle = 'rgba(120,100,70,.10)'; ctx.lineWidth = 1;
+      for (var y = 14; y < 228; y += 6) { var a = P(3.8, y, 0), b = P(156, y, 0); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      // altar call space
+      poly([P(60, 44, 0), P(98, 44, 0), P(98, 66, 0), P(60, 66, 0)], '#e2d3a5', null);
+      // aisle carpet down the middle and across
+      poly([P(66, 66, 0), P(94, 66, 0), P(94, 228, 0), P(66, 228, 0)], 'rgba(127,29,29,.07)', null);
     }
+    function drawWalls() {
+      var P = proj, H = 11;
+      var walls = [[3.8, 8.5, 156, 8.5, 0, -1], [156, 8.5, 156, 228, 1, 0], [156, 228, 3.8, 228, 0, 1], [3.8, 228, 3.8, 8.5, -1, 0]];
+      var list = [];
+      walls.forEach(function (w) {
+        var mx = (w[0] + w[2]) / 2, my = (w[1] + w[3]) / 2, m = P(mx, my, 0), c = P(CX, CY, 0);
+        list.push({ w: w, far: m.d < c.d });
+      });
+      list.forEach(function (o) {
+        var w = o.w, h = o.far ? H : 1.6;
+        var q = [P(w[0], w[1], 0), P(w[2], w[3], 0), P(w[2], w[3], h), P(w[0], w[1], h)];
+        poly(q, o.far ? 'rgba(226,232,240,.78)' : 'rgba(148,163,184,.55)', '#64748b', 1);
+        if (o.far) { // a row of windows
+          for (var t = 0.1; t < 0.95; t += 0.16) {
+            var ax = w[0] + (w[2] - w[0]) * t, ay = w[1] + (w[3] - w[1]) * t, bx = w[0] + (w[2] - w[0]) * (t + 0.08), by = w[1] + (w[3] - w[1]) * (t + 0.08);
+            poly([P(ax, ay, 5), P(bx, by, 5), P(bx, by, 9), P(ax, ay, 9)], 'rgba(186,230,253,.55)', 'rgba(71,85,105,.5)', 0.7);
+          }
+        }
+      });
+    }
+    function drawStage() {
+      var alt = '#b99b6b';
+      cuboid(51, 24, 99, 34, 0, 1, '#a78a5e'); cuboid(55, 18, 95, 30, 0, 2, '#b4966a'); cuboid(61, 12, 93, 44, 0, 3.4, '#c2a779');
+      cuboid(64, 54, 93, 62, 0, 1.2, alt); cuboid(67, 46, 90, 54, 0, 0.6, alt);
+      cuboid(66, 18, 88, 26, 3.4, 4.6, '#7f1d1d');              // pulpit
+      cuboid(26.8, 9, 54.2, 11.8, 0, 1.6, '#94a3b8');
+      cuboid(55.1, 222.8, 65.1, 225.7, 0, 5, '#94a3b8'); cuboid(94.5, 223.2, 105.8, 226.2, 0, 5, '#94a3b8');
+    }
+    function chairColors(inf) { var c = inf.dim ? '#cbd5e1' : (inf.chair || '#5b6b8c'); return c; }
     function draw() {
       if (!st.W) return;
       fit();
       ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
       ctx.clearRect(0, 0, st.W, st.H);
-      var bg = ctx.createLinearGradient(0, 0, 0, st.H); bg.addColorStop(0, '#e8edf5'); bg.addColorStop(1, '#f8fafc');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, st.W, st.H);
       var P = proj;
-      // hall floor and walls
-      poly([P(3.8, 8.5, 0), P(156, 8.5, 0), P(156, 228, 0), P(3.8, 228, 0)], '#fdfcf8', '#475569', 2);
-      // open floor in front of the altar (altar call space)
-      poly([P(60, 44, 0), P(98, 44, 0), P(98, 66, 0), P(60, 66, 0)], '#f1ead2', null);
-      // altar and steps
-      var alt = '#d6d3c8', alts = '#a8a396';
-      box(64, 54, 93, 62, 0, 1.2, alt, alts); box(67, 46, 90, 54, 0, 0.6, alt, alts);
-      box(51, 24, 99, 34, 0, 0.9, alt, alts); box(55, 18, 95, 30, 0, 1.8, alt, alts);
-      box(61, 12, 93, 44, 0, 3.2, '#e7e4d9', alts);
-      // instrumentals, studios
-      box(26.8, 9, 54.2, 11.8, 0, 1.4, '#cbd5e1', '#94a3b8');
-      box(55.1, 222.8, 65.1, 225.7, 0, 5, '#cbd5e1', '#94a3b8'); box(94.5, 223.2, 105.8, 226.2, 0, 5, '#cbd5e1', '#94a3b8');
-      // floor plates
+      drawFloor(); drawWalls();
+      // floor plates (carpet of each block)
       B.forEach(function (b) {
         var inf = info(b.name), col = inf.color || '#e2e8f0';
-        poly([P(b.x1, b.y1, 0), P(b.x2, b.y1, 0), P(b.x2, b.y2, 0), P(b.x1, b.y2, 0)], inf.dim ? '#eef0f3' : col, inf.glow ? '#1d4ed8' : '#94a3b8', inf.glow ? 3 : 0.8);
+        poly([P(b.x1 - 0.5, b.y1 - 0.5, 0), P(b.x2 + 0.5, b.y1 - 0.5, 0), P(b.x2 + 0.5, b.y2 + 0.5, 0), P(b.x1 - 0.5, b.y2 + 0.5, 0)], inf.dim ? '#e8eaee' : col, inf.glow ? '#1d4ed8' : 'rgba(71,85,105,.55)', inf.glow ? 3 : 0.8);
       });
-      // camera platform
+      drawStage();
       var cam = B[NAMES['Grace 3']];
-      var cx1 = cam.x1 + 3 * cam.cw, cx2 = cam.x1 + 8 * cam.cw, cy1 = cam.y1 + 2 * cam.ch, cy2 = cam.y1 + 6 * cam.ch;
-      box(cx1, cy1, cx2, cy2, 0, 2.2, '#cbd5e1', '#94a3b8');
-      // chairs, sorted far to near
-      var arr = new Array(CHAIRS.length), n = 0;
-      var cp = Math.cos(st.pitch), sp = Math.sin(st.pitch), cyw = Math.cos(st.yaw), syw = Math.sin(st.yaw);
-      for (var i = 0; i < CHAIRS.length; i++) {
-        var ch = CHAIRS[i], dx = ch.x - CX, dy = ch.y - CY;
-        arr[n++] = { c: ch, d: (dx * syw + dy * cyw) * sp };
-      }
+      cuboid(cam.x1 + 3 * cam.cw, cam.y1 + 2 * cam.ch, cam.x1 + 8 * cam.cw, cam.y1 + 6 * cam.ch, 0, 2.4, '#94a3b8');
+      // chairs, far to near
+      var cp = Math.cos(st.yaw), sp = Math.sin(st.yaw), pt = Math.sin(st.pitch);
+      var arr = new Array(CHAIRS.length);
+      for (var i = 0; i < CHAIRS.length; i++) { var c = CHAIRS[i]; arr[i] = { c: c, d: ((c.x - CX) * sp + (c.y - CY) * cp) * pt }; }
       arr.sort(function (a, b) { return a.d - b.d; });
-      var pulse = 0.5 + 0.5 * Math.sin((Date.now() - st.t0) / 300);
+      var simple = st.moving > Date.now() || st.S < 1.7;
+      var pulse = 0.5 + 0.5 * Math.sin((Date.now() - st.t0) / 280);
       arr.forEach(function (o) {
-        var c = o.c, b = B[c.b], inf = info(b.name);
-        var base = inf.chair || '#64748b';
-        if (inf.dim) base = '#cbd5e1';
-        var lift = inf.glow ? 0.5 * pulse : 0;
+        var c = o.c, b = B[c.b], inf = info(b.name), base = chairColors(inf);
+        var lift = inf.glow ? 0.6 * pulse : 0;
         var x1 = c.x - c.w / 2, x2 = c.x + c.w / 2, y1 = c.y - c.h / 2, y2 = c.y + c.h / 2;
-        var zs = 0.9 + lift;
-        // seat (top) and backrest (toward the back, away from the altar)
-        poly([P(x1, y1, zs), P(x2, y1, zs), P(x2, y2, zs), P(x1, y2, zs)], base, null);
-        if (c.face === 'left') {
-          poly([P(x2, y1, zs), P(x2, y2, zs), P(x2, y2, zs + 1.5), P(x2, y1, zs + 1.5)], shade(base, 0.72), null);
-          poly([P(x1, y1, 0), P(x1, y2, 0), P(x1, y2, zs), P(x1, y1, zs)], shade(base, 0.6), null);
-        } else if (c.face === 'right') {
-          poly([P(x1, y1, zs), P(x1, y2, zs), P(x1, y2, zs + 1.5), P(x1, y1, zs + 1.5)], shade(base, 0.72), null);
-          poly([P(x2, y1, 0), P(x2, y2, 0), P(x2, y2, zs), P(x2, y1, zs)], shade(base, 0.6), null);
+        if (simple) {
+          poly([P(x1, y1, 1 + lift), P(x2, y1, 1 + lift), P(x2, y2, 1 + lift), P(x1, y2, 1 + lift)], shade(base, 1.12), null);
+          poly([P(x1, y2, 1 + lift), P(x2, y2, 1 + lift), P(x2, y2, 2.6 + lift), P(x1, y2, 2.6 + lift)], shade(base, 0.7), null);
         } else {
-          poly([P(x1, y2, zs), P(x2, y2, zs), P(x2, y2, zs + 1.5), P(x1, y2, zs + 1.5)], shade(base, 0.72), null);
-          poly([P(x1, y1, 0), P(x2, y1, 0), P(x2, y1, zs), P(x1, y1, zs)], shade(base, 0.6), null);
+          cuboid(x1, y1, x2, y2 - c.h * 0.22, lift, 1 + lift, shade(base, 0.9));               // seat cushion
+          cuboid(x1, y2 - c.h * 0.22, x2, y2, lift, 2.7 + lift, base);                          // backrest
         }
       });
       // doors
-      var door = '#16a34a';
       [[2.5, 66, 2.5, 70], [2.5, 124, 2.5, 140], [2.5, 175, 2.5, 190], [157, 14, 157, 33], [157, 66, 157, 90], [157, 125, 157, 145], [157, 174, 157, 190], [70, 229, 92, 229]].forEach(function (d) {
         var a = P(d[0], d[1], 0), b2 = P(d[2], d[3], 0);
-        ctx.strokeStyle = door; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+        ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
       });
       // labels
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
       function label(text, x, y, z, size, color, bold) {
-        var p = P(x, y, z); ctx.font = (bold ? 'bold ' : '') + size + 'px Arial, sans-serif';
-        ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(text, p.x, p.y);
-        ctx.fillStyle = color || '#0f172a'; ctx.fillText(text, p.x, p.y);
+        var q = P(x, y, z); ctx.font = (bold ? 'bold ' : '') + size + 'px Arial, sans-serif';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.strokeText(text, q.x, q.y);
+        ctx.fillStyle = color || '#0f172a'; ctx.fillText(text, q.x, q.y);
       }
       var fs = Math.max(7, Math.min(14, st.S * 1.55));
-      label('ALTAR', 77, 36, 3.6, fs + 2, '#475569', true);
+      label('ALTAR', 77, 36, 5.2, fs + 2, '#44403c', true);
       label('Altar call space', 79, 55, 0.2, fs, '#92400e', false);
-      label('Instruments', 40.5, 10.4, 1.5, fs - 1, '#475569', false);
-      label('CAM', 87, 97, 2.6, fs - 1, '#475569', false);
+      label('Instruments', 40.5, 10.4, 1.8, fs - 1, '#475569', false);
+      label('CAM', 87, 97, 3, fs - 1, '#475569', false);
       label('FAITH', 80, 231, 0, fs + 1, '#166534', true);
-      label('Studio', 60, 224, 5.2, fs - 2, '#475569', false); label('Studio', 100, 224.5, 5.2, fs - 2, '#475569', false);
+      label('Studio', 60, 224, 5.4, fs - 2, '#475569', false); label('Studio', 100, 224.5, 5.4, fs - 2, '#475569', false);
       [['HONOUR', 154, 25], ['GRACE', 154, 82], ['VICTORY', 154, 135], ['FAVOUR', 154, 183], ['BLESSING', 6.5, 76], ['PEACE', 6.5, 134], ['MERCY', 6.5, 183], ['CHOIR', 6.5, 30]].forEach(function (t) {
         label(t[0], t[1], t[2], 0.3, Math.max(7, fs - 3), '#166534', true);
       });
       var showAll = st.S > 3.2;
       B.forEach(function (b) {
-        var inf = info(b.name), p = P((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, 2.8);
-        var wpx = Math.abs(b.x2 - b.x1) * st.S;
-        var nm = b.name;
+        var inf = info(b.name), wpx = Math.abs(b.x2 - b.x1) * st.S, nm = b.name;
         if (!inf.glow && wpx < 30 && !showAll) { if (wpx < 13) return; nm = nm.split(' ').pop(); }
-        label(nm, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 - (inf.sub ? 1.3 : 0), 2.8, fs, inf.glow ? '#1d4ed8' : '#0f172a', !!inf.glow);
-        if (inf.sub && (wpx > 40 || showAll)) label(inf.sub, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 + 2.2, 2.8, Math.max(7, fs - 2), '#334155', false);
+        label(nm, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 - (inf.sub ? 1.3 : 0), 3.6, fs, inf.glow ? '#1d4ed8' : '#0f172a', !!inf.glow);
+        if (inf.sub && (wpx > 40 || showAll)) label(inf.sub, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 + 2.2, 3.6, Math.max(7, fs - 2), '#334155', false);
       });
     }
-    function loop() { if (st.stop) return; draw(); st.raf = requestAnimationFrame(loop); }
-    // controls
-    var ptrs = {}, lastD = 0, lastMid = null, moved = 0, startT = 0;
+    var last = 0;
+    function loop(t) {
+      if (st.stop) return;
+      var animating = anyGlow && (t - last > 70);
+      if (st.dirty || animating) { st.dirty = false; last = t; draw(); }
+      st.raf = requestAnimationFrame(loop);
+    }
+    function touch() { st.dirty = true; st.moving = Date.now() + 220; setTimeout(function () { st.dirty = true; }, 260); }
+    // ----- controls: one finger turns (or moves when zoomed in or Move is on), two fingers pinch and move
+    var ptrs = {}, lastD = 0, lastM = null, moved = 0, startT = 0;
     canvas.style.touchAction = 'none';
-    canvas.addEventListener('pointerdown', function (e) {
-      canvas.setPointerCapture(e.pointerId);
-      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, type: e.pointerType };
-      moved = 0; startT = Date.now(); lastD = 0; lastMid = null;
-    });
+    function pan() { return st.panMode || st.zoom > 1.25; }
+    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; moved = 0; startT = Date.now(); lastD = 0; lastM = null; });
     canvas.addEventListener('pointermove', function (e) {
       var p = ptrs[e.pointerId]; if (!p) return;
       var ids = Object.keys(ptrs);
-      if (ids.length === 2) {
-        var o = ptrs[ids[0] === String(e.pointerId) ? ids[1] : ids[0]];
-        var oldMid = lastMid || { x: (p.x + o.x) / 2, y: (p.y + o.y) / 2 };
+      if (ids.length >= 2) {
         p.x = e.clientX; p.y = e.clientY;
-        var d = Math.hypot(p.x - o.x, p.y - o.y);
+        var a = ptrs[ids[0]], b = ptrs[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
         if (lastD) st.zoom = Math.max(0.7, Math.min(6, st.zoom * d / lastD));
-        var mid = { x: (p.x + o.x) / 2, y: (p.y + o.y) / 2 };
-        st.panX += mid.x - oldMid.x; st.panY += mid.y - oldMid.y;
-        lastD = d; lastMid = mid; moved = 99; return;
+        if (lastM) { st.panX += m.x - lastM.x; st.panY += m.y - lastM.y; }
+        lastD = d; lastM = m; moved = 99; touch(); return;
       }
       var dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
-      // On touch screens, a one-finger drag pans once the hall is enlarged;
-      // at the overview it remains a rotate gesture. Desktop keeps modifier/right-drag pan.
-      if ((p.type === 'touch' || p.type === 'pen') && st.zoom > 1.08 || e.shiftKey || st.zoom > 1.5 && e.buttons === 2) { st.panX += dx; st.panY += dy; }
+      if (pan()) { st.panX += dx; st.panY += dy; }
       else { st.yaw += dx * 0.008; st.pitch = Math.max(0, Math.min(80 * Math.PI / 180, st.pitch + dy * 0.006)); }
+      touch();
     });
     function up(e) {
-      var p = ptrs[e.pointerId]; delete ptrs[e.pointerId]; lastD = 0;
-      lastMid = null;
+      var p = ptrs[e.pointerId]; delete ptrs[e.pointerId]; lastD = 0; lastM = null;
       if (p && moved < 8 && Date.now() - startT < 500) pick(e.clientX, e.clientY);
     }
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-    canvas.addEventListener('wheel', function (e) { e.preventDefault(); st.zoom = Math.max(0.7, Math.min(6, st.zoom * (e.deltaY < 0 ? 1.12 : 0.89))); }, { passive: false });
+    canvas.addEventListener('wheel', function (e) { e.preventDefault(); st.zoom = Math.max(0.7, Math.min(6, st.zoom * (e.deltaY < 0 ? 1.12 : 0.89))); touch(); }, { passive: false });
     function inPoly(pt, pts) {
       var c = false;
       for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -295,26 +316,27 @@
     }
     var ro = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(resize) : null;
     if (ro) ro.observe(canvas); else window.addEventListener('resize', resize);
-    var api = {
-      refresh: function () { refreshInfo(); draw(); },
+    return {
+      refresh: function () { refreshInfo(); },
       view: function (mode) {
         if (mode === 'top') { st.yaw = 0; st.pitch = 0; } else if (mode === 'low') { st.yaw = 0; st.pitch = 28 * Math.PI / 180; } else { st.yaw = 0; st.pitch = 58 * Math.PI / 180; }
-        st.zoom = 1; st.panX = 0; st.panY = 0;
+        st.zoom = 1; st.panX = 0; st.panY = 0; st.dirty = true;
       },
-      turn: function (deg) { st.yaw += deg * Math.PI / 180; },
-      zoomBy: function (f) { st.zoom = Math.max(0.7, Math.min(6, st.zoom * f)); },
-      start: function () { st.stop = false; resize(); refreshInfo(); cancelAnimationFrame(st.raf); loop(); },
+      turn: function (deg) { st.yaw += deg * Math.PI / 180; touch(); },
+      zoomBy: function (f) { st.zoom = Math.max(0.7, Math.min(6, st.zoom * f)); touch(); },
+      setPanMode: function (on) { st.panMode = !!on; },
+      panMode: function () { return st.panMode; },
+      start: function () { st.stop = false; resize(); refreshInfo(); cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(loop); },
       stop: function () { st.stop = true; cancelAnimationFrame(st.raf); },
       names: function () { return B.map(function (b) { return b.name; }); },
       block: function (n) { var b = B[NAMES[n]]; return b ? { rows: b.rows, total: b.total } : null; },
       focus: function (name) {
         var b = B[NAMES[name]]; if (!b) return;
-        st.zoom = 2.2; st.panX = 0; st.panY = 0;
+        st.zoom = 2.2; st.panX = 0; st.panY = 0; fit();
         var m = proj((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, 0);
-        st.panX = st.W / 2 - m.x; st.panY = st.H / 2 - m.y;
+        st.panX = st.W / 2 - m.x; st.panY = st.H / 2 - m.y; st.dirty = true;
       }
     };
-    return api;
   }
 
   // ---------- ready-made full screen viewer ----------
@@ -336,10 +358,7 @@
     d.appendChild(css); document.body.appendChild(d);
     var c = d.querySelector('canvas'), v;
     d.querySelector('#hvT').textContent = o.title || 'Hall view';
-    function legend() {
-      d.querySelector('#hvL').innerHTML = (o.legend ? o.legend() : '') +
-        '<span style="display:block;margin-top:4px;color:#475569">Touch: drag to rotate; pinch to zoom and move; after zooming, drag with one finger to pan. Tap a section for details.</span>';
-    }
+    function legend() { d.querySelector('#hvL').innerHTML = o.legend ? o.legend() : ''; }
     function sheet(h) { d.querySelector('#hvS').innerHTML = h || ''; }
     v = create(c, { info: o.info, onPick: function (n) { if (o.onPick) o.onPick(n, sheet, close); } });
     function close() { v.stop(); d.remove(); if (o.onClose) o.onClose(); }
@@ -347,7 +366,7 @@
       var a = e.target.getAttribute && e.target.getAttribute('data-a'), m = e.target.getAttribute && e.target.getAttribute('data-m');
       if (m) { if (o.onMode) o.onMode(m); d.querySelectorAll('[data-m]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); }); v.refresh(); legend(); return; }
       if (!a) return;
-      if (a === 'close') close(); else if (a === 'l') v.turn(-30); else if (a === 'r') v.turn(30); else if (a === 'in') v.zoomBy(1.3); else if (a === 'out') v.zoomBy(0.77); else v.view(a);
+      if (a === 'close') close(); else if (a === 'l') v.turn(-30); else if (a === 'r') v.turn(30); else if (a === 'in') v.zoomBy(1.3); else if (a === 'out') v.zoomBy(0.77); else if (a === 'pan') { v.setPanMode(!v.panMode()); e.target.textContent = v.panMode() ? 'Move: on' : 'Move: off'; e.target.classList.toggle('on', v.panMode()); } else v.view(a);
     });
     v.start(); legend();
     if (o.modes && o.mode) d.querySelectorAll('[data-m]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === o.mode); });
