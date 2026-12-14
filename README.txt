@@ -57,3 +57,8 @@ GOOD TO KNOW
     when it reaches the server (same rule as before).
   - On iPhone, Safari can clear stored data after about 7 days without opening the app.
   - Updating later: replace the changed file on your host and open the app once with signal.
+
+VERSION 21 MAP UPDATE
+  On a phone, drag the hall to rotate at the overview. Pinch to zoom and move together. After zooming, drag with one finger to pan. Tap a section to see its counts.
+  Honour and Choir now face inward toward the altar in hall3d.js. sw.js uses a fresh static cache version (att-v21) so installed copies can pick up the update.
+
