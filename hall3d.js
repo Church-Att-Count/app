@@ -62,6 +62,9 @@
   add('Favour 6', cG[2][0], yG[0], cG[2][1], yG[1], 6, 66);
   add('Favour 5', cG[3][0], yG[0], cG[3][1], yG[1], 6, 66);
   add('Favour 4', cG[4][0], yG[0], cG[4][1], yG[1], 6, 72);
+  // the two studio galleries above the Faith door: raised cubicles reached by a few steps (no chairs are drawn)
+  add('Studio 1', 540, 2215, 660, 2265, 1, 0, { gallery: true });
+  add('Studio 2', 940, 2215, 1060, 2265, 1, 0, { gallery: true });
 
   // chairs for every block
   var CHAIRS = [];     // {b: index, x, y, w, h}
@@ -104,7 +107,7 @@
       for (var j = c; j <= d; j++) for (var i = a; i <= b; i++) arr[j * NW + i] = v;
     }
     var rects = B.map(function (b) { return [b.x1, b.y1, b.x2, b.y2]; });
-    rects.push([51, 8, 99, 44], [54.5, 222, 65.5, 226.5], [94, 222.5, 106.3, 226.5]);
+    rects.push([51, 8, 99, 44]);
     rects.forEach(function (r) { paint(soft, r[0] - 1.0, r[1] - 1.0, r[2] + 1.0, r[3] + 1.0, 1); });
     rects.forEach(function (r) { paint(hard, r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3, 1); });
     paint(hard, 0, 0, 4.5, 233, 1); paint(hard, 155.5, 0, 160, 233, 1); paint(hard, 0, 0, 160, 9, 1); paint(hard, 0, 227.5, 160, 233, 1);
@@ -161,6 +164,7 @@
     return out;
   }
   function standPoint(b) {                        // the aisle in front of a block, on the side the chairs face
+    if (b.o.gallery) return [(b.x1 + b.x2) / 2, b.y1 - 2.6];     // the foot of the gallery steps
     if (b.o.face === 'L') return [b.x1 - 1.6, (b.y1 + b.y2) / 2];
     if (b.o.face === 'R') return [b.x2 + 1.6, (b.y1 + b.y2) / 2];
     return [(b.x1 + b.x2) / 2, b.y1 - 1.6];
@@ -268,7 +272,7 @@
       cuboid(64, 54, 93, 62, 0, 1.2, alt); cuboid(67, 46, 90, 54, 0, 0.6, alt);
       cuboid(66, 18, 88, 26, 3.4, 4.6, '#7f1d1d');              // pulpit
       cuboid(26.8, 9, 54.2, 11.8, 0, 1.6, '#94a3b8');
-      cuboid(55.1, 222.8, 65.1, 225.7, 0, 5, '#94a3b8'); cuboid(94.5, 223.2, 105.8, 226.2, 0, 5, '#94a3b8');
+     
     }
     function chairColors(inf) { var c = inf.dim ? '#cbd5e1' : (inf.chair || '#5b6b8c'); return c; }
     function draw() {
@@ -281,9 +285,20 @@
       // floor plates (carpet of each block)
       B.forEach(function (b) {
         var inf = info(b.name), col = inf.color || '#e2e8f0';
+        if (b.o.gallery) { if (inf.glow) poly([P(b.x1 - 0.8, b.y1 - 2.2, 0), P(b.x2 + 0.8, b.y1 - 2.2, 0), P(b.x2 + 0.8, b.y2 + 0.5, 0), P(b.x1 - 0.8, b.y2 + 0.5, 0)], 'rgba(59,130,246,.18)', '#1d4ed8', 3); return; }
         poly([P(b.x1 - 0.5, b.y1 - 0.5, 0), P(b.x2 + 0.5, b.y1 - 0.5, 0), P(b.x2 + 0.5, b.y2 + 0.5, 0), P(b.x1 - 0.5, b.y2 + 0.5, 0)], inf.dim ? '#e8eaee' : col, inf.glow ? '#1d4ed8' : 'rgba(71,85,105,.55)', inf.glow ? 3 : 0.8);
       });
       drawStage();
+      B.forEach(function (b) {
+        if (!b.o.gallery) return;
+        var inf = info(b.name), col = inf.dim ? '#e8eaee' : (inf.color || '#cbd5e1'), cx = (b.x1 + b.x2) / 2, g = 4;
+        cuboid(cx - 1.7, b.y1 - 1.7, cx + 1.7, b.y1, 0, 1.4, '#a8a29e');            // three steps up
+        cuboid(cx - 1.7, b.y1 - 1.1, cx + 1.7, b.y1, 0, 2.7, '#a8a29e');
+        cuboid(cx - 1.7, b.y1 - 0.5, cx + 1.7, b.y1, 0, 4, '#a8a29e');
+        cuboid(b.x1, b.y1, b.x2, b.y2, 0, g, '#94a3b8');                            // the gallery floor
+        cuboid(b.x1 + 0.3, b.y1 + 1.8, b.x2 - 0.3, b.y2 - 0.2, g, g + 5, col);      // the cubicle
+        poly([P(cx - 1.3, b.y1 + 1.8, g), P(cx + 1.3, b.y1 + 1.8, g), P(cx + 1.3, b.y1 + 1.8, g + 3.6), P(cx - 1.3, b.y1 + 1.8, g + 3.6)], '#44403c', '#292524', 1);   // the door
+      });
       var cam = B[NAMES['Grace 3']];
       cuboid(cam.x1 + 3 * cam.cw, cam.y1 + 2 * cam.ch, cam.x1 + 8 * cam.cw, cam.y1 + 6 * cam.ch, 0, 2.4, '#94a3b8');
       // chairs, far to near
@@ -328,7 +343,6 @@
       label('Instruments', 40.5, 10.4, 1.8, fs - 1, '#475569', false);
       label('CAM', 87, 97, 3, fs - 1, '#475569', false);
       label('FAITH', 80, 231, 0, fs + 1, '#166534', true);
-      label('Studio', 60, 224, 5.4, fs - 2, '#475569', false); label('Studio', 100, 224.5, 5.4, fs - 2, '#475569', false);
       [['HONOUR', 154, 25], ['GRACE', 154, 82], ['VICTORY', 154, 135], ['FAVOUR', 154, 183], ['BLESSING', 6.5, 76], ['PEACE', 6.5, 134], ['MERCY', 6.5, 183], ['CHOIR', 6.5, 30]].forEach(function (t) {
         label(t[0], t[1], t[2], 0.3, Math.max(7, fs - 3), '#166534', true);
       });
@@ -339,15 +353,22 @@
         var tp = at ? standPoint(at) : [80, 223];
         var nowT = Date.now(), dt = Math.min(0.1, (nowT - (st.pt || nowT)) / 1000); st.pt = nowT;
         if (!st.pp) st.pp = { x: 80, y: 223 };                       // the person starts at the Faith door and walks to the cluster along the aisles
-        var tkey = tp[0] + ',' + tp[1];
-        if (st.tkey !== tkey) { st.tkey = tkey; st.path = route(st.pp.x, st.pp.y, tp[0], tp[1]); st.pi = 1; }
-        var walking = st.path && st.pi < st.path.length, stepL = 45 * dt;
-        while (walking && stepL > 0) {
+        var tkey = tp[0] + ',' + tp[1], gal = at && at.o.gallery;
+        if (st.tkey !== tkey) { st.tkey = tkey; st.pend = true; }
+        st.climb = st.climb || 0;
+        if (st.pend && st.climb > 0) st.climb = Math.max(0, st.climb - dt / 1.0);       // climb down first when leaving a gallery
+        if (st.pend && st.climb <= 0) { st.path = route(st.pp.x, st.pp.y, tp[0], tp[1]); st.pi = 1; st.pend = false; }
+        var moving = !st.pend && st.path && st.pi < st.path.length, stepL = 45 * dt;
+        while (moving && stepL > 0) {
           var wp = st.path[st.pi], ddx = wp[0] - st.pp.x, ddy = wp[1] - st.pp.y, dist = Math.sqrt(ddx * ddx + ddy * ddy);
-          if (dist <= stepL) { st.pp.x = wp[0]; st.pp.y = wp[1]; stepL -= dist; st.pi++; walking = st.pi < st.path.length; }
+          if (dist <= stepL) { st.pp.x = wp[0]; st.pp.y = wp[1]; stepL -= dist; st.pi++; moving = st.pi < st.path.length; }
           else { st.pp.x += ddx / dist * stepL; st.pp.y += ddy / dist * stepL; stepL = 0; }
         }
-        var px = st.pp.x, py = st.pp.y;
+        if (!st.pend && !moving && gal && st.climb < 1) st.climb = Math.min(1, st.climb + dt / 1.6);   // climb the steps to the door
+        var walking = st.pend || moving || (gal && st.climb < 1);
+        var zo = 0, cyo = 0;
+        if (st.climb > 0) { cyo = st.climb * (at && at.o.gallery ? 3.4 : 3.4); zo = 4 * Math.max(0, Math.min(1, (st.climb * 3.4 - 0.9) / 2.5)); }
+        var px = st.pp.x, py = st.pp.y + cyo;
         if (at && nx && w.at !== w.next && !walking) {
           var ak = w.at + '>' + w.next; st.arrows = st.arrows || {};
           if (!st.arrows[ak]) { var np = standPoint(nx); st.arrows[ak] = route(tp[0], tp[1], np[0], np[1]); }
@@ -358,8 +379,8 @@
           var h1 = P(e1[0] + ex * 1.6, e1[1] + ey * 1.6, 0.4), h2 = P(e1[0] - ey * 1.8, e1[1] + ex * 1.8, 0.4), h3 = P(e1[0] + ey * 1.8, e1[1] - ex * 1.8, 0.4);
           poly([h1, h2, h3], '#ea580c', '#fff', 1.5);
         }
-        var bob = Math.abs(Math.sin((Date.now() - st.t0) / (walking ? 110 : 260))) * (walking ? 1.3 : 0.5), sw = walking ? Math.sin((Date.now() - st.t0) / 110) * 1.1 : 0;
-        var f0 = P(px, py, 0), sh = P(px, py, 0);
+        var bob = zo + Math.abs(Math.sin((Date.now() - st.t0) / (walking ? 110 : 260))) * (walking ? 1.3 : 0.5), sw = walking ? Math.sin((Date.now() - st.t0) / 110) * 1.1 : 0;
+        var f0 = P(px, py, zo), sh = f0;
         ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(f0.x, f0.y, st.S * 1.5, st.S * 0.7, 0, 0, 7); ctx.fill();
         cuboid(px - 0.7, py - 0.4 + sw, px - 0.1, py + 0.4 + sw, bob, 3.4 + bob, '#1e3a8a');      // legs swing when walking
         cuboid(px + 0.1, py - 0.4 - sw, px + 0.7, py + 0.4 - sw, bob, 3.4 + bob, '#1e3a8a');
@@ -373,8 +394,8 @@
       B.forEach(function (b) {
         var inf = info(b.name), wpx = Math.abs(b.x2 - b.x1) * st.S, nm = b.name;
         if (!inf.glow && wpx < 30 && !showAll) { if (wpx < 13) return; nm = nm.split(' ').pop(); }
-        label(nm, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 - (inf.sub ? 1.3 : 0), 3.6, fs, inf.glow ? '#1d4ed8' : '#0f172a', !!inf.glow);
-        if (inf.sub && (wpx > 40 || showAll)) label(inf.sub, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 + 2.2, 3.6, Math.max(7, fs - 2), '#334155', false);
+        label(nm, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 - (inf.sub ? 1.3 : 0), b.o.gallery ? 10.5 : 3.6, fs, inf.glow ? '#1d4ed8' : '#0f172a', !!inf.glow);
+        if (inf.sub && (wpx > 40 || showAll)) label(inf.sub, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 + 2.2, b.o.gallery ? 10.5 : 3.6, Math.max(7, fs - 2), '#334155', false);
       });
     }
     var last = 0;
@@ -421,7 +442,7 @@
     function pick(cx, cy) {
       var r = canvas.getBoundingClientRect(), pt = { x: cx - r.left, y: cy - r.top }, hit = null, best = -1e9;
       B.forEach(function (b) {
-        var pts = [proj(b.x1, b.y1, 1.5), proj(b.x2, b.y1, 1.5), proj(b.x2, b.y2, 1.5), proj(b.x1, b.y2, 1.5)];
+        var zz = b.o.gallery ? 6 : 1.5, pts = [proj(b.x1, b.y1, zz), proj(b.x2, b.y1, zz), proj(b.x2, b.y2, zz), proj(b.x1, b.y2, zz)];
         if (inPoly(pt, pts)) { var d = pts[0].d + pts[2].d; if (d > best) { best = d; hit = b.name; } }
       });
       if (hit && opts.onPick) opts.onPick(hit);
