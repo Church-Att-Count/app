@@ -264,9 +264,15 @@
 
       // the person: stands at the cluster being counted, or at the Faith door; a dashed arrow shows the way to the next cluster
       if (opts.who) {
-        var w = opts.who() || {}, at = B[NAMES[w.at]], nx = B[NAMES[w.next]];
-        var px = at ? (at.x1 + at.x2) / 2 : 80, py = at ? at.y2 + 1.6 : 224;
-        if (at && nx && w.at !== w.next) {
+        var w = opts.who(st.goTo) || {}, at = B[NAMES[w.at]], nx = B[NAMES[w.next]];
+        var tx = at ? (at.x1 + at.x2) / 2 : 80, ty = at ? at.y2 + 1.6 : 224;
+        var nowT = Date.now(), dt = Math.min(0.1, (nowT - (st.pt || nowT)) / 1000); st.pt = nowT;
+        if (!st.pp) st.pp = { x: 80, y: 224 };                       // the person starts at the Faith door and walks to the cluster
+        var ddx = tx - st.pp.x, ddy = ty - st.pp.y, dist = Math.sqrt(ddx * ddx + ddy * ddy), stepL = 70 * dt;
+        var walking = dist > 0.3;
+        if (walking) { if (dist <= stepL) { st.pp.x = tx; st.pp.y = ty; } else { st.pp.x += ddx / dist * stepL; st.pp.y += ddy / dist * stepL; } }
+        var px = st.pp.x, py = st.pp.y;
+        if (at && nx && w.at !== w.next && !walking) {
           var qx = (nx.x1 + nx.x2) / 2, qy = (nx.y1 + nx.y2) / 2, dx = qx - px, dy = qy - py, L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L;
           var ph = ((Date.now() - st.t0) / 900) % 1;
           ctx.strokeStyle = '#ea580c'; ctx.lineWidth = Math.max(2, st.S * 0.6); ctx.setLineDash([st.S * 1.6, st.S * 1.1]); ctx.lineDashOffset = -ph * st.S * 2.7;
@@ -275,16 +281,16 @@
           var h1 = P(hx + ux * 3, hy + uy * 3, 0.4), h2 = P(hx + nxp * 2.2, hy + nyp * 2.2, 0.4), h3 = P(hx - nxp * 2.2, hy - nyp * 2.2, 0.4);
           poly([h1, h2, h3], '#ea580c', '#fff', 1.5);
         }
-        var bob = Math.abs(Math.sin((Date.now() - st.t0) / 260)) * 0.9;
+        var bob = Math.abs(Math.sin((Date.now() - st.t0) / (walking ? 110 : 260))) * (walking ? 1.3 : 0.5), sw = walking ? Math.sin((Date.now() - st.t0) / 110) * 1.1 : 0;
         var f0 = P(px, py, 0), sh = P(px, py, 0);
         ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(f0.x, f0.y, st.S * 1.5, st.S * 0.7, 0, 0, 7); ctx.fill();
-        cuboid(px - 0.7, py - 0.4, px - 0.1, py + 0.4, bob, 3.4 + bob, '#1e3a8a');      // legs
-        cuboid(px + 0.1, py - 0.4, px + 0.7, py + 0.4, bob, 3.4 + bob, '#1e3a8a');
+        cuboid(px - 0.7, py - 0.4 + sw, px - 0.1, py + 0.4 + sw, bob, 3.4 + bob, '#1e3a8a');      // legs swing when walking
+        cuboid(px + 0.1, py - 0.4 - sw, px + 0.7, py + 0.4 - sw, bob, 3.4 + bob, '#1e3a8a');
         cuboid(px - 1, py - 0.6, px + 1, py + 0.6, 3.4 + bob, 7 + bob, '#ea580c');      // body
         var hd = P(px, py, 8.4 + bob), hr = Math.max(3, st.S * 0.95);
         ctx.fillStyle = '#fcd9b6'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(hd.x, hd.y, hr, 0, 7); ctx.fill(); ctx.stroke();
-        label(at ? 'YOU: ' + w.at : 'YOU', px, py, 12.6 + bob, Math.max(8, fs - 1), '#9a3412', true);
-        if (nx && at && w.at !== w.next) label('Next: ' + w.next, (nx.x1 + nx.x2) / 2, nx.y1 - 1.2, 6, Math.max(8, fs - 1), '#9a3412', true);
+        label(at ? (walking ? 'Walking to ' : 'YOU: ') + w.at : 'YOU: tap a block to walk there', px, py, 12.6 + bob, Math.max(8, fs - 1), '#9a3412', true);
+        if (nx && at && !walking && w.at !== w.next) label('Next: ' + w.next, (nx.x1 + nx.x2) / 2, nx.y1 - 1.2, 6, Math.max(8, fs - 1), '#9a3412', true);
       }
       var showAll = st.S > 3.2;
       B.forEach(function (b) {
@@ -347,6 +353,7 @@
     if (ro) ro.observe(canvas); else window.addEventListener('resize', resize);
     return {
       refresh: function () { refreshInfo(); },
+      goTo: function (n) { st.goTo = n; st.dirty = true; },
       view: function (mode) {
         if (mode === 'top') { st.yaw = 0; st.pitch = 0; } else if (mode === 'low') { st.yaw = 0; st.pitch = 28 * Math.PI / 180; } else { st.yaw = 0; st.pitch = 58 * Math.PI / 180; }
         st.zoom = 1; st.panX = 0; st.panY = 0; st.dirty = true;
@@ -389,7 +396,7 @@
     d.querySelector('#hvT').textContent = o.title || 'Hall view';
     function legend() { d.querySelector('#hvL').innerHTML = o.legend ? o.legend() : ''; }
     function sheet(h) { d.querySelector('#hvS').innerHTML = h || ''; }
-    v = create(c, { info: o.info, who: o.who, onPick: function (n) { if (o.onPick) o.onPick(n, sheet, close); } });
+    v = create(c, { info: o.info, who: o.who, onPick: function (n) { if (o.who) v.goTo(n); if (o.onPick) o.onPick(n, sheet, close); } });
     function close() { v.stop(); d.remove(); if (o.onClose) o.onClose(); }
     d.addEventListener('click', function (e) {
       var a = e.target.getAttribute && e.target.getAttribute('data-a'), m = e.target.getAttribute && e.target.getAttribute('data-m');

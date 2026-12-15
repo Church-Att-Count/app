@@ -656,8 +656,8 @@ function orderedOptions() {
 }
 function curName() { return current ? current.name : (onVeh ? VEH : ''); }
 
-function nextClusterName() {
-  var cur = curName();
+function nextClusterName(from) {
+  var cur = from || curName();
   var mine = orderedMine();
   if (mine.length) {
     var done = loadDone(), n = mine.length, idx = mine.indexOf(cur);
@@ -1609,7 +1609,7 @@ function openHall() {
   var ov = HallView.openOverlay({
     title: 'Hall map: tap a block. The orange person is you; the arrow shows your next cluster. Drag to turn.',
     info: hallInfo,
-    who: function () { try { var at = curName() || document.getElementById('cluster').value || ''; return { at: at, next: at ? nextClusterName() : '' }; } catch (e) { return {}; } },
+    who: function (go) { try { var at = go || curName() || document.getElementById('cluster').value || ''; return { at: at, next: at ? nextClusterName(at) : '' }; } catch (e) { return {}; } },
     legend: function () { return '<span style="color:#64748b">&#9632;</span> not counted &nbsp;<span style="color:#16a34a">&#9632;</span> counted &nbsp;<span style="color:#d97706">&#9632;</span> partly &nbsp;<span style="color:#ea580c">&#9632;</span> waiting to send &nbsp;<span style="color:#0f766e">&#9632;</span> final &nbsp;<span style="color:#b91c1c">&#9632;</span> locked &nbsp;<span style="color:#1d4ed8">&#9632;</span> your cluster'; },
     focus: document.getElementById('cluster').value || (current && current.name) || '',
     onPick: function (name, sheet, close) {
