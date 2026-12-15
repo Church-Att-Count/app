@@ -242,6 +242,7 @@
     <div id="roleLine" class="hidden"></div>
     <div id="navbar">
       <button class="go" onclick="navOpen()">&#9776; Jump to a section</button>
+      <button onclick="srchOpen()" aria-label="Search this page">&#128269; Search</button>
       <button onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">&#8593; Top</button>
     </div>
     <div class="card">
@@ -3096,6 +3097,72 @@ function hall3dOpen(mode) {
 }
 
 
+
+// ---------- Search the whole supervisor screen ----------
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '#srchBack{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.5);z-index:3500;display:none;padding:12px;overflow:auto}' +
+    '#srchBox{background:#fff;border-radius:14px;max-width:560px;margin:0 auto;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.3)}' +
+    '#srchIn{width:100%;box-sizing:border-box;padding:14px;font-size:18px;border:2px solid #1a73e8;border-radius:10px}' +
+    '.srchRow{padding:10px;border-bottom:1px solid #e5e7eb;cursor:pointer;border-radius:8px}.srchRow:active,.srchRow:hover{background:#eef4ff}' +
+    '.srchSec{font-size:12px;color:#1a73e8;font-weight:bold;text-transform:uppercase}.srchTxt{font-size:15px;color:#111;word-break:break-word}.srchTxt b{background:#fde68a}' +
+    '.srchFlash{outline:4px solid #f59e0b !important;outline-offset:2px;background:#fff7d6 !important;transition:outline .3s}';
+  document.head.appendChild(st);
+  var back = document.createElement('div'); back.id = 'srchBack';
+  back.innerHTML = '<div id="srchBox"><input id="srchIn" type="search" placeholder="Search this screen (a cluster, a name, a setting...)" autocomplete="off">' +
+    '<div class="small" id="srchCount" style="margin:8px 0">Type at least 2 letters.</div><div id="srchRes"></div>' +
+    '<button class="light" style="margin-top:10px" onclick="srchClose()">Close</button></div>';
+  document.body.appendChild(back);
+  var items = [];
+  function esc2(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function visible(el) { return el.getClientRects().length > 0 || (el.closest('details') && !el.closest('details[open]')) ; }
+  function sectionOf(el) {
+    var c = el.closest('.card'); if (!c) return 'This page';
+    var h = c.querySelector('h2,h3'); return h ? h.textContent.trim().slice(0, 50) : 'This page';
+  }
+  function scan(q) {
+    var root = document.getElementById('main'), out = [], seen = [];
+    var cand = root.querySelectorAll('h2,h3,label,button,.cl,tr,.small,.msgnow,summary,td,option,a,.err,.ok,span,div');
+    q = q.toLowerCase();
+    Array.prototype.forEach.call(cand, function (el) {
+      if (el.closest('#srchBack')) return;
+      var t = (el.tagName === 'OPTION' ? el.textContent : el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!t || t.length > 200 || t.toLowerCase().indexOf(q) < 0) return;
+      var tgt = el.tagName === 'OPTION' ? el.parentNode : el;
+      if (!visible(tgt)) return;
+      out.push({ el: tgt, text: t, sec: sectionOf(tgt) });
+    });
+    // keep only the innermost match (drop a wrapper if a child already matches)
+    out = out.filter(function (a, i) { return !out.some(function (b, j) { return j !== i && a.el !== b.el && a.el.contains(b.el); }); });
+    var uniq = [], keys = {};
+    out.forEach(function (o) { var k = o.sec + '|' + o.text; if (!keys[k]) { keys[k] = 1; uniq.push(o); } });
+    return uniq.slice(0, 40);
+  }
+  function render() {
+    var q = document.getElementById('srchIn').value.trim(), res = document.getElementById('srchRes'), cnt = document.getElementById('srchCount');
+    if (q.length < 2) { items = []; res.innerHTML = ''; cnt.textContent = 'Type at least 2 letters.'; return; }
+    items = scan(q);
+    cnt.textContent = items.length ? items.length + ' found. Tap one to go to it.' : 'Nothing found for "' + q + '". Try a shorter word, or check the programme, date and team at the top.';
+    var re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+    res.innerHTML = items.map(function (o, i) {
+      return '<div class="srchRow" data-i="' + i + '"><div class="srchSec">' + esc2(o.sec) + '</div><div class="srchTxt">' + esc2(o.text.slice(0, 120)).replace(re, '<b>$1</b>') + '</div></div>';
+    }).join('');
+  }
+  function go(i) {
+    var o = items[i]; if (!o) return; srchClose();
+    var d = o.el.closest('details'); while (d) { d.open = true; d = d.parentNode && d.parentNode.closest ? d.parentNode.closest('details') : null; }
+    setTimeout(function () {
+      o.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      o.el.classList.add('srchFlash'); setTimeout(function () { o.el.classList.remove('srchFlash'); }, 3000);
+    }, 120);
+  }
+  window.srchOpen = function () { back.style.display = 'block'; var i = document.getElementById('srchIn'); i.value = ''; render(); setTimeout(function () { i.focus(); }, 50); };
+  window.srchClose = function () { back.style.display = 'none'; };
+  document.getElementById('srchIn').addEventListener('input', render);
+  document.getElementById('srchIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(0); else if (e.key === 'Escape') srchClose(); });
+  document.getElementById('srchRes').addEventListener('click', function (e) { var r = e.target.closest('.srchRow'); if (r) go(+r.getAttribute('data-i')); });
+  back.addEventListener('click', function (e) { if (e.target === back) srchClose(); });
+})();
 // ---------- v21: close the day, summaries, backups ----------
 function cdRefresh() {
   var c = document.getElementById('cdCtx'); if (!c || !lastData) return;
