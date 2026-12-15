@@ -94,6 +94,77 @@
       CHAIRS.push(b.o.face ? { b: bi, x: x, y: y, f: b.o.face, w: Math.min(cw * 0.62, 2.1), h: Math.min(ch * 0.72, 1.7) } : { b: bi, x: x, y: y, w: Math.min(cw * 0.72, 1.7), h: Math.min(ch * 0.62, 2.1) });
     });
   });
+
+  // ---------- walkway navigation: a grid over the floor; chairs, stage and walls block it; the person follows the aisles ----------
+  var NG = 0.5, NW = 320, NH = 468, NAV = null;
+  function buildNav() {
+    var hard = new Uint8Array(NW * NH), soft = new Uint8Array(NW * NH);
+    function paint(arr, x1, y1, x2, y2, v) {
+      var a = Math.max(0, Math.floor(x1 / NG)), b = Math.min(NW - 1, Math.ceil(x2 / NG)), c = Math.max(0, Math.floor(y1 / NG)), d = Math.min(NH - 1, Math.ceil(y2 / NG));
+      for (var j = c; j <= d; j++) for (var i = a; i <= b; i++) arr[j * NW + i] = v;
+    }
+    var rects = B.map(function (b) { return [b.x1, b.y1, b.x2, b.y2]; });
+    rects.push([51, 8, 99, 44], [54.5, 222, 65.5, 226.5], [94, 222.5, 106.3, 226.5]);
+    rects.forEach(function (r) { paint(soft, r[0] - 1.0, r[1] - 1.0, r[2] + 1.0, r[3] + 1.0, 1); });
+    rects.forEach(function (r) { paint(hard, r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3, 1); });
+    paint(hard, 0, 0, 4.5, 233, 1); paint(hard, 155.5, 0, 160, 233, 1); paint(hard, 0, 0, 160, 9, 1); paint(hard, 0, 227.5, 160, 233, 1);
+    return { hard: hard, soft: soft };
+  }
+  function navCell(x, y) { return { i: Math.max(0, Math.min(NW - 1, Math.round(x / NG))), j: Math.max(0, Math.min(NH - 1, Math.round(y / NG))) }; }
+  function navFree(x, y) {                       // nearest walkable cell to a point
+    var c = navCell(x, y), best = null, bd = 1e9;
+    for (var r = 0; r < 30 && !best; r++) {
+      for (var dj = -r; dj <= r; dj++) for (var di = -r; di <= r; di++) {
+        if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+        var i = c.i + di, j = c.j + dj; if (i < 0 || j < 0 || i >= NW || j >= NH || NAV.hard[j * NW + i]) continue;
+        var d = di * di + dj * dj + (NAV.soft[j * NW + i] ? 6 : 0); if (d < bd) { bd = d; best = { i: i, j: j }; }
+      }
+    }
+    return best || c;
+  }
+  function clearLine(ax, ay, bx, by) {
+    var L = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), n = Math.max(1, Math.ceil(L / 0.25));
+    for (var k = 0; k <= n; k++) {
+      var c = navCell(ax + (bx - ax) * k / n, ay + (by - ay) * k / n), q = c.j * NW + c.i;
+      if (NAV.hard[q] || NAV.soft[q]) return false;
+    }
+    return true;
+  }
+  function route(x1, y1, x2, y2) {               // returns a list of [x, y] along the walkways
+    if (!NAV) NAV = buildNav();
+    var s = navFree(x1, y1), g = navFree(x2, y2), N = NW * NH;
+    var gs = new Float32Array(N).fill(1e9), par = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+    var heap = [], push = function (f, q) { heap.push([f, q]); var i = heap.length - 1; while (i > 0) { var p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; var t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; } };
+    var pop = function () { var top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; var i = 0; for (;;) { var l = 2 * i + 1, r = l + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; var t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m; } } return top; };
+    var sq = s.j * NW + s.i, gq = g.j * NW + g.i; gs[sq] = 0; push(0, sq);
+    var h = function (i, j) { var dx = Math.abs(i - g.i), dy = Math.abs(j - g.j); return (dx + dy) + (1.414 - 2) * Math.min(dx, dy); };
+    var found = false;
+    while (heap.length) {
+      var cur = pop()[1]; if (done[cur]) continue; done[cur] = 1; if (cur === gq) { found = true; break; }
+      var ci = cur % NW, cj = (cur / NW) | 0;
+      for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+        if (!di && !dj) continue; var ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= NW || nj >= NH) continue;
+        var nq = nj * NW + ni; if (NAV.hard[nq] || done[nq]) continue;
+        if (di && dj && (NAV.hard[cj * NW + ni] || NAV.hard[nj * NW + ci])) continue;   // no squeezing diagonally between chairs
+        var cost = (di && dj ? 1.414 : 1) * (NAV.soft[nq] ? 4 : 1), ng = gs[cur] + cost;
+        if (ng < gs[nq]) { gs[nq] = ng; par[nq] = cur; push(ng + h(ni, nj), nq); }
+      }
+    }
+    if (!found) return [[x1, y1], [x2, y2]];
+    var pts = [], q = gq; while (q !== -1) { pts.push([(q % NW) * NG, ((q / NW) | 0) * NG]); q = par[q]; }
+    pts.reverse(); pts[0] = [x1, y1]; pts.push([x2, y2]);
+    var out = [pts[0]], a = 0;                    // pull the string tight, but only through clear aisle space
+    while (a < pts.length - 1) {
+      var b = pts.length - 1; while (b > a + 1 && !clearLine(pts[a][0], pts[a][1], pts[b][0], pts[b][1])) b--;
+      out.push(pts[b]); a = b;
+    }
+    return out;
+  }
+  function standPoint(b) {                        // the aisle in front of a block, on the side the chairs face
+    if (b.o.face === 'L') return [b.x1 - 1.6, (b.y1 + b.y2) / 2];
+    if (b.o.face === 'R') return [b.x2 + 1.6, (b.y1 + b.y2) / 2];
+    return [(b.x1 + b.x2) / 2, b.y1 - 1.6];
+  }
   var MAXX = 160, MAXY = 232, CX = 80, CY = 116;
   var NAMES = {};
   B.forEach(function (b, i) { NAMES[b.name] = i; });
@@ -265,20 +336,26 @@
       // the person: stands at the cluster being counted, or at the Faith door; a dashed arrow shows the way to the next cluster
       if (opts.who) {
         var w = opts.who(st.goTo) || {}, at = B[NAMES[w.at]], nx = B[NAMES[w.next]];
-        var tx = at ? (at.x1 + at.x2) / 2 : 80, ty = at ? at.y2 + 1.6 : 224;
+        var tp = at ? standPoint(at) : [80, 223];
         var nowT = Date.now(), dt = Math.min(0.1, (nowT - (st.pt || nowT)) / 1000); st.pt = nowT;
-        if (!st.pp) st.pp = { x: 80, y: 224 };                       // the person starts at the Faith door and walks to the cluster
-        var ddx = tx - st.pp.x, ddy = ty - st.pp.y, dist = Math.sqrt(ddx * ddx + ddy * ddy), stepL = 70 * dt;
-        var walking = dist > 0.3;
-        if (walking) { if (dist <= stepL) { st.pp.x = tx; st.pp.y = ty; } else { st.pp.x += ddx / dist * stepL; st.pp.y += ddy / dist * stepL; } }
+        if (!st.pp) st.pp = { x: 80, y: 223 };                       // the person starts at the Faith door and walks to the cluster along the aisles
+        var tkey = tp[0] + ',' + tp[1];
+        if (st.tkey !== tkey) { st.tkey = tkey; st.path = route(st.pp.x, st.pp.y, tp[0], tp[1]); st.pi = 1; }
+        var walking = st.path && st.pi < st.path.length, stepL = 45 * dt;
+        while (walking && stepL > 0) {
+          var wp = st.path[st.pi], ddx = wp[0] - st.pp.x, ddy = wp[1] - st.pp.y, dist = Math.sqrt(ddx * ddx + ddy * ddy);
+          if (dist <= stepL) { st.pp.x = wp[0]; st.pp.y = wp[1]; stepL -= dist; st.pi++; walking = st.pi < st.path.length; }
+          else { st.pp.x += ddx / dist * stepL; st.pp.y += ddy / dist * stepL; stepL = 0; }
+        }
         var px = st.pp.x, py = st.pp.y;
         if (at && nx && w.at !== w.next && !walking) {
-          var qx = (nx.x1 + nx.x2) / 2, qy = (nx.y1 + nx.y2) / 2, dx = qx - px, dy = qy - py, L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L;
-          var ph = ((Date.now() - st.t0) / 900) % 1;
-          ctx.strokeStyle = '#ea580c'; ctx.lineWidth = Math.max(2, st.S * 0.6); ctx.setLineDash([st.S * 1.6, st.S * 1.1]); ctx.lineDashOffset = -ph * st.S * 2.7;
-          var a0 = P(px, py, 0.4), a1 = P(qx - ux * 4, qy - uy * 4, 0.4); ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke(); ctx.setLineDash([]);
-          var hx = qx - ux * 3, hy = qy - uy * 3, nxp = -uy, nyp = ux;
-          var h1 = P(hx + ux * 3, hy + uy * 3, 0.4), h2 = P(hx + nxp * 2.2, hy + nyp * 2.2, 0.4), h3 = P(hx - nxp * 2.2, hy - nyp * 2.2, 0.4);
+          var ak = w.at + '>' + w.next; st.arrows = st.arrows || {};
+          if (!st.arrows[ak]) { var np = standPoint(nx); st.arrows[ak] = route(tp[0], tp[1], np[0], np[1]); }
+          var ar = st.arrows[ak], ph = ((Date.now() - st.t0) / 900) % 1;
+          ctx.strokeStyle = '#ea580c'; ctx.lineWidth = Math.max(2, st.S * 0.6); ctx.lineJoin = 'round'; ctx.setLineDash([st.S * 1.6, st.S * 1.1]); ctx.lineDashOffset = -ph * st.S * 2.7;
+          ctx.beginPath(); ar.forEach(function (q, i) { var pp = P(q[0], q[1], 0.4); if (i) ctx.lineTo(pp.x, pp.y); else ctx.moveTo(pp.x, pp.y); }); ctx.stroke(); ctx.setLineDash([]);
+          var e1 = ar[ar.length - 1], e0 = ar[Math.max(0, ar.length - 2)], ex = e1[0] - e0[0], ey = e1[1] - e0[1], eL = Math.sqrt(ex * ex + ey * ey) || 1; ex /= eL; ey /= eL;
+          var h1 = P(e1[0] + ex * 1.6, e1[1] + ey * 1.6, 0.4), h2 = P(e1[0] - ey * 1.8, e1[1] + ex * 1.8, 0.4), h3 = P(e1[0] + ey * 1.8, e1[1] - ex * 1.8, 0.4);
           poly([h1, h2, h3], '#ea580c', '#fff', 1.5);
         }
         var bob = Math.abs(Math.sin((Date.now() - st.t0) / (walking ? 110 : 260))) * (walking ? 1.3 : 0.5), sw = walking ? Math.sin((Date.now() - st.t0) / 110) * 1.1 : 0;
@@ -290,7 +367,7 @@
         var hd = P(px, py, 8.4 + bob), hr = Math.max(3, st.S * 0.95);
         ctx.fillStyle = '#fcd9b6'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(hd.x, hd.y, hr, 0, 7); ctx.fill(); ctx.stroke();
         label(at ? (walking ? 'Walking to ' : 'YOU: ') + w.at : 'YOU: tap a block to walk there', px, py, 12.6 + bob, Math.max(8, fs - 1), '#9a3412', true);
-        if (nx && at && !walking && w.at !== w.next) label('Next: ' + w.next, (nx.x1 + nx.x2) / 2, nx.y1 - 1.2, 6, Math.max(8, fs - 1), '#9a3412', true);
+        if (nx && at && !walking && w.at !== w.next) label('Next: ' + w.next, standPoint(nx)[0], standPoint(nx)[1], 6, Math.max(8, fs - 1), '#9a3412', true);
       }
       var showAll = st.S > 3.2;
       B.forEach(function (b) {
@@ -410,5 +487,5 @@
     return { view: v, sheet: sheet, close: close, refresh: function () { v.refresh(); legend(); } };
   }
 
-  window.HallView = { create: create, openOverlay: openOverlay, blocks: B.map(function (b) { return { name: b.name, rows: b.rows, total: b.total }; }) };
+  window.HallView = { create: create, openOverlay: openOverlay, _route: function (a, b, c, d) { return route(a, b, c, d); }, _stand: function (n) { return standPoint(B[NAMES[n]]); }, blocks: B.map(function (b) { return { name: b.name, rows: b.rows, total: b.total }; }) };
 })();
