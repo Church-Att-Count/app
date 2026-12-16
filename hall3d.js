@@ -122,7 +122,8 @@
     paint(hard, 0, 0, 4.5, 233, 1); paint(hard, 155.5, 0, 160, 233, 1); paint(hard, 0, 0, 160, 9, 1); paint(hard, 0, 227.5, 160, 233, 1);
     var h2 = new Uint8Array(hard), h3 = new Uint8Array(hard);       // keep-out grids: nobody walks along the front of the altar when going to Honour or the Choir
     paint(h2, 46, 8, 104, 68, 1); paint(h3, 46, 8, 104, 64, 1);
-    return { hard: hard, soft: soft, h2: h2, h3: h3 };
+    var pref = new Uint8Array(NW * NH); paintTo(pref, 4.5, 91, 155.5, 93.8, 1);     // the aisle behind the first row (G1a ... B2b, behind the camera stand)
+    return { hard: hard, soft: soft, h2: h2, h3: h3, pref: pref };
   }
   function navCell(x, y) { return { i: Math.max(0, Math.min(NW - 1, Math.round(x / NG))), j: Math.max(0, Math.min(NH - 1, Math.round(y / NG))) }; }
   function navFree(x, y, H) {                       // nearest walkable cell to a point
@@ -158,6 +159,9 @@
         if (b.o.face === 'L') paintTo(H, 104.2, lo, 111.2, hi, 0, base); else paintTo(H, 40.3, lo, 46, hi, 0, base);
       });
     }
+    var seen = (names || []).indexOf('Grace 3') >= 0;
+    if (!seen) { H = new Uint8Array(H); paintTo(H, 62, 44, 99.3, 68.4, 1); }        // nobody walks along the front of Grace 3, except to or from Grace 3
+    var prefOn = avoid || (!seen && y1 < 70 && y2 < 70);        // between first-row clusters, use the aisle behind them
     var s = navFree(x1, y1, H), g = navFree(x2, y2, H), N = NW * NH;
     var gs = new Float32Array(N).fill(1e9), par = new Int32Array(N).fill(-1), done = new Uint8Array(N);
     var heap = [], push = function (f, q) { heap.push([f, q]); var i = heap.length - 1; while (i > 0) { var p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; var t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; } };
@@ -172,7 +176,7 @@
         if (!di && !dj) continue; var ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= NW || nj >= NH) continue;
         var nq = nj * NW + ni; if (H[nq] || done[nq]) continue;
         if (di && dj && (H[cj * NW + ni] || H[nj * NW + ci])) continue;   // no squeezing diagonally between chairs
-        var cost = (di && dj ? 1.414 : 1) * (NAV.soft[nq] ? 4 : 1), ng = gs[cur] + cost;
+        var cost = (di && dj ? 1.414 : 1) * (prefOn && NAV.pref[nq] ? 0.4 : (NAV.soft[nq] ? 4 : 1)), ng = gs[cur] + cost;
         if (ng < gs[nq]) { gs[nq] = ng; par[nq] = cur; push(ng + h(ni, nj), nq); }
       }
     }
