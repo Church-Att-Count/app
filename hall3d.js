@@ -100,42 +100,65 @@
 
   // ---------- walkway navigation: a grid over the floor; chairs, stage and walls block it; the person follows the aisles ----------
   var NG = 0.5, NW = 320, NH = 468, NAV = null;
+  function paintTo(arr, x1, y1, x2, y2, v, from) {     // set cells to v, or copy them from another grid (from) to undo a block
+    var a = Math.max(0, Math.floor(x1 / NG)), b = Math.min(NW - 1, Math.ceil(x2 / NG)), c = Math.max(0, Math.floor(y1 / NG)), d = Math.min(NH - 1, Math.ceil(y2 / NG));
+    for (var j = c; j <= d; j++) for (var i = a; i <= b; i++) arr[j * NW + i] = from ? from[j * NW + i] : v;
+  }
   function buildNav() {
     var hard = new Uint8Array(NW * NH), soft = new Uint8Array(NW * NH);
-    function paint(arr, x1, y1, x2, y2, v) {
-      var a = Math.max(0, Math.floor(x1 / NG)), b = Math.min(NW - 1, Math.ceil(x2 / NG)), c = Math.max(0, Math.floor(y1 / NG)), d = Math.min(NH - 1, Math.ceil(y2 / NG));
-      for (var j = c; j <= d; j++) for (var i = a; i <= b; i++) arr[j * NW + i] = v;
-    }
+    var paint = paintTo;
     var rects = B.map(function (b) { return [b.x1, b.y1, b.x2, b.y2]; });
     rects.push([51, 8, 99, 44]);
     rects.forEach(function (r) { paint(soft, r[0] - 1.0, r[1] - 1.0, r[2] + 1.0, r[3] + 1.0, 1); });
     rects.forEach(function (r) { paint(hard, r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3, 1); });
+    // nobody walks in the narrow aisle between the a and b halves of a cluster (for example Blessing 2a and 2b)
+    B.forEach(function (l) {
+      var m = /^(.* \d+)a$/.exec(l.name); if (!m) return;
+      var r = B[NAMES[m[1] + 'b']]; if (!r) return;
+      var gx1 = Math.min(l.x2, r.x2), gx2 = Math.max(l.x1, r.x1), lo = Math.max(l.y1, r.y1), hi = Math.min(l.y2, r.y2);
+      if (l.x1 > r.x2) { gx1 = r.x2; gx2 = l.x1; } else if (r.x1 > l.x2) { gx1 = l.x2; gx2 = r.x1; } else return;
+      paint(hard, gx1 - 0.4, lo - 0.4, gx2 + 0.4, hi + 0.4, 1); paint(soft, gx1 - 0.4, lo - 0.4, gx2 + 0.4, hi + 0.4, 1);
+    });
     paint(hard, 0, 0, 4.5, 233, 1); paint(hard, 155.5, 0, 160, 233, 1); paint(hard, 0, 0, 160, 9, 1); paint(hard, 0, 227.5, 160, 233, 1);
-    return { hard: hard, soft: soft };
+    var h2 = new Uint8Array(hard), h3 = new Uint8Array(hard);       // keep-out grids: nobody walks along the front of the altar when going to Honour or the Choir
+    paint(h2, 46, 8, 104, 68, 1); paint(h3, 46, 8, 104, 64, 1);
+    return { hard: hard, soft: soft, h2: h2, h3: h3 };
   }
   function navCell(x, y) { return { i: Math.max(0, Math.min(NW - 1, Math.round(x / NG))), j: Math.max(0, Math.min(NH - 1, Math.round(y / NG))) }; }
-  function navFree(x, y) {                       // nearest walkable cell to a point
+  function navFree(x, y, H) {                       // nearest walkable cell to a point
     var c = navCell(x, y), best = null, bd = 1e9;
     for (var r = 0; r < 30 && !best; r++) {
       for (var dj = -r; dj <= r; dj++) for (var di = -r; di <= r; di++) {
         if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
-        var i = c.i + di, j = c.j + dj; if (i < 0 || j < 0 || i >= NW || j >= NH || NAV.hard[j * NW + i]) continue;
+        var i = c.i + di, j = c.j + dj; if (i < 0 || j < 0 || i >= NW || j >= NH || H[j * NW + i]) continue;
         var d = di * di + dj * dj + (NAV.soft[j * NW + i] ? 6 : 0); if (d < bd) { bd = d; best = { i: i, j: j }; }
       }
     }
     return best || c;
   }
-  function clearLine(ax, ay, bx, by) {
+  function clearLine(ax, ay, bx, by, H) {
     var L = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), n = Math.max(1, Math.ceil(L / 0.25));
     for (var k = 0; k <= n; k++) {
       var c = navCell(ax + (bx - ax) * k / n, ay + (by - ay) * k / n), q = c.j * NW + c.i;
-      if (NAV.hard[q] || NAV.soft[q]) return false;
+      if (H[q] || NAV.soft[q]) return false;
     }
     return true;
   }
-  function route(x1, y1, x2, y2) {               // returns a list of [x, y] along the walkways
+  function route(x1, y1, x2, y2, avoid, names) {        // returns a list of [x, y] along the walkways
     if (!NAV) NAV = buildNav();
-    var s = navFree(x1, y1), g = navFree(x2, y2), N = NW * NH;
+    var H = NAV.hard;
+    if (avoid) {
+      var base = (x1 > 46 && x1 < 104 && y1 >= 64 && y1 < 68.5) ? NAV.h3 : NAV.h2;
+      H = new Uint8Array(base);
+      paintTo(H, 104.2, 14, 111.2, 61.5, 1); paintTo(H, 40.3, 14, 46, 61.5, 1);          // the fronts of Honour and Choir: nobody travels along them
+      (names || []).forEach(function (n) {                                                // ...except in front of the cluster being left or reached, entered from the gaps behind
+        var b = B[NAMES[n]]; if (!b || !isHC(n)) return;
+        var fam = B.filter(function (q) { return q.name.charAt(0) === b.name.charAt(0) && isHC(q.name); }).sort(function (u, v2) { return u.y1 - v2.y1; }), k = fam.indexOf(b);
+        var lo = k > 0 ? fam[k - 1].y2 : b.y1, hi = k < fam.length - 1 ? fam[k + 1].y1 : b.y2;
+        if (b.o.face === 'L') paintTo(H, 104.2, lo, 111.2, hi, 0, base); else paintTo(H, 40.3, lo, 46, hi, 0, base);
+      });
+    }
+    var s = navFree(x1, y1, H), g = navFree(x2, y2, H), N = NW * NH;
     var gs = new Float32Array(N).fill(1e9), par = new Int32Array(N).fill(-1), done = new Uint8Array(N);
     var heap = [], push = function (f, q) { heap.push([f, q]); var i = heap.length - 1; while (i > 0) { var p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; var t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; } };
     var pop = function () { var top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; var i = 0; for (;;) { var l = 2 * i + 1, r = l + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; var t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m; } } return top; };
@@ -147,8 +170,8 @@
       var ci = cur % NW, cj = (cur / NW) | 0;
       for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
         if (!di && !dj) continue; var ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= NW || nj >= NH) continue;
-        var nq = nj * NW + ni; if (NAV.hard[nq] || done[nq]) continue;
-        if (di && dj && (NAV.hard[cj * NW + ni] || NAV.hard[nj * NW + ci])) continue;   // no squeezing diagonally between chairs
+        var nq = nj * NW + ni; if (H[nq] || done[nq]) continue;
+        if (di && dj && (H[cj * NW + ni] || H[nj * NW + ci])) continue;   // no squeezing diagonally between chairs
         var cost = (di && dj ? 1.414 : 1) * (NAV.soft[nq] ? 4 : 1), ng = gs[cur] + cost;
         if (ng < gs[nq]) { gs[nq] = ng; par[nq] = cur; push(ng + h(ni, nj), nq); }
       }
@@ -158,11 +181,12 @@
     pts.reverse(); pts[0] = [x1, y1]; pts.push([x2, y2]);
     var out = [pts[0]], a = 0;                    // pull the string tight, but only through clear aisle space
     while (a < pts.length - 1) {
-      var b = pts.length - 1; while (b > a + 1 && !clearLine(pts[a][0], pts[a][1], pts[b][0], pts[b][1])) b--;
+      var b = pts.length - 1; while (b > a + 1 && !clearLine(pts[a][0], pts[a][1], pts[b][0], pts[b][1], H)) b--;
       out.push(pts[b]); a = b;
     }
     return out;
   }
+  function isHC(n) { return /^(Honour|Choir)/.test(n || ''); }
   function standPoint(b) {                        // the aisle in front of a block, on the side the chairs face
     if (b.o.gallery) return [(b.x1 + b.x2) / 2, b.y1 - 2.6];     // the foot of the gallery steps
     if (b.o.face === 'L') return [b.x1 - 1.6, (b.y1 + b.y2) / 2];
@@ -241,8 +265,6 @@
       // floor boards
       ctx.strokeStyle = 'rgba(120,100,70,.10)'; ctx.lineWidth = 1;
       for (var y = 14; y < 228; y += 6) { var a = P(3.8, y, 0), b = P(156, y, 0); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-      // altar call space
-      poly([P(60, 44, 0), P(98, 44, 0), P(98, 66, 0), P(60, 66, 0)], '#e2d3a5', null);
       // aisle carpet down the middle and across
       poly([P(66, 66, 0), P(94, 66, 0), P(94, 228, 0), P(66, 228, 0)], 'rgba(127,29,29,.07)', null);
     }
@@ -267,10 +289,9 @@
       });
     }
     function drawStage() {
-      var alt = '#b99b6b';
-      cuboid(51, 24, 99, 34, 0, 1, '#a78a5e'); cuboid(55, 18, 95, 30, 0, 2, '#b4966a'); cuboid(61, 12, 93, 44, 0, 3.4, '#c2a779');
-      cuboid(64, 54, 93, 62, 0, 1.2, alt); cuboid(67, 46, 90, 54, 0, 0.6, alt);
-      cuboid(66, 18, 88, 26, 3.4, 4.6, '#7f1d1d');              // pulpit
+      var alt = '#b92424';
+      cuboid(51, 24, 99, 34, 0, 1, '#a31d1d'); cuboid(55, 18, 95, 30, 0, 2, '#b92424'); cuboid(61, 12, 93, 44, 0, 3.4, '#c62828');
+      cuboid(66, 18, 88, 26, 3.4, 4.6, '#7a1414');              // pulpit
       cuboid(26.8, 9, 54.2, 11.8, 0, 1.6, '#94a3b8');
      
     }
@@ -300,7 +321,7 @@
         poly([P(cx - 1.3, b.y1 + 1.8, g), P(cx + 1.3, b.y1 + 1.8, g), P(cx + 1.3, b.y1 + 1.8, g + 3.6), P(cx - 1.3, b.y1 + 1.8, g + 3.6)], '#44403c', '#292524', 1);   // the door
       });
       var cam = B[NAMES['Grace 3']];
-      cuboid(cam.x1 + 3 * cam.cw, cam.y1 + 2 * cam.ch, cam.x1 + 8 * cam.cw, cam.y1 + 6 * cam.ch, 0, 2.4, '#94a3b8');
+      cuboid(cam.x1 + 3 * cam.cw, cam.y1 + 2 * cam.ch, cam.x1 + 8 * cam.cw, cam.y1 + 6 * cam.ch, 0, 2.4, '#c62828');
       // chairs, far to near
       var cp = Math.cos(st.yaw), sp = Math.sin(st.yaw), pt = Math.sin(st.pitch);
       var arr = new Array(CHAIRS.length);
@@ -342,7 +363,6 @@
       function gkey(n) { return n.indexOf('Choir') === 0 ? 'C' : n.charAt(0); }
       function short(n) { var p = n.split(' '); return n.charAt(0) + (p[1] || ''); }
       label('ALTAR', 77, 36, 5.2, fs + 2, '#44403c', true);
-      label('Altar call space', 79, 55, 0.2, fs, '#92400e', false);
       label('Instruments', 40.5, 10.4, 1.8, fs - 1, '#475569', false);
       label('CAM', 87, 97, 3, fs - 1, '#475569', false);
       label('FAITH', 80, 231, 0, fs + 1, '#166534', true);
@@ -366,7 +386,7 @@
         if (st.tkey !== tkey) { st.tkey = tkey; st.pend = true; }
         st.climb = st.climb || 0;
         if (st.pend && st.climb > 0) st.climb = Math.max(0, st.climb - dt / 1.0);       // climb down first when leaving a gallery
-        if (st.pend && st.climb <= 0) { st.path = route(st.pp.x, st.pp.y, tp[0], tp[1]); st.pi = 1; st.pend = false; }
+        if (st.pend && st.climb <= 0) { st.path = route(st.pp.x, st.pp.y, tp[0], tp[1], isHC(w.at) || isHC(st.prevAt), [w.at, st.prevAt]); st.prevAt = w.at; st.pi = 1; st.pend = false; }
         var moving = !st.pend && st.path && st.pi < st.path.length, stepL = 45 * dt;
         while (moving && stepL > 0) {
           var wp = st.path[st.pi], ddx = wp[0] - st.pp.x, ddy = wp[1] - st.pp.y, dist = Math.sqrt(ddx * ddx + ddy * ddy);
@@ -380,7 +400,7 @@
         var px = st.pp.x, py = st.pp.y + cyo;
         if (at && nx && w.at !== w.next && !walking) {
           var ak = w.at + '>' + w.next; st.arrows = st.arrows || {};
-          if (!st.arrows[ak]) { var np = standPoint(nx); st.arrows[ak] = route(tp[0], tp[1], np[0], np[1]); }
+          if (!st.arrows[ak]) { var np = standPoint(nx); st.arrows[ak] = route(tp[0], tp[1], np[0], np[1], isHC(w.at) || isHC(w.next), [w.at, w.next]); }
           var ar = st.arrows[ak], ph = ((Date.now() - st.t0) / 900) % 1;
           ctx.strokeStyle = '#ea580c'; ctx.lineWidth = Math.max(2, st.S * 0.6); ctx.lineJoin = 'round'; ctx.setLineDash([st.S * 1.6, st.S * 1.1]); ctx.lineDashOffset = -ph * st.S * 2.7;
           ctx.beginPath(); ar.forEach(function (q, i) { var pp = P(q[0], q[1], 0.4); if (i) ctx.lineTo(pp.x, pp.y); else ctx.moveTo(pp.x, pp.y); }); ctx.stroke(); ctx.setLineDash([]);
@@ -521,5 +541,5 @@
     return { view: v, sheet: sheet, close: close, refresh: function () { v.refresh(); legend(); } };
   }
 
-  window.HallView = { create: create, openOverlay: openOverlay, _route: function (a, b, c, d) { return route(a, b, c, d); }, _stand: function (n) { return standPoint(B[NAMES[n]]); }, blocks: B.map(function (b) { return { name: b.name, rows: b.rows, total: b.total }; }) };
+  window.HallView = { create: create, openOverlay: openOverlay, _route: function (a, b, c, d, e, f) { return route(a, b, c, d, e, f); }, _rects: function () { return B.map(function (b) { return [b.name, b.x1, b.y1, b.x2, b.y2]; }); }, _stand: function (n) { return standPoint(B[NAMES[n]]); }, blocks: B.map(function (b) { return { name: b.name, rows: b.rows, total: b.total }; }) };
 })();
