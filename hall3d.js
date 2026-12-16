@@ -189,7 +189,7 @@
     }
     function fit() {
       var keep = { panX: st.panX, panY: st.panY }; st.S = 1; st.panX = 0; st.panY = 0;
-      var pts = [[0, 0, 0], [MAXX, 0, 0], [MAXX, MAXY, 0], [0, MAXY, 0], [0, 0, 9], [MAXX, 0, 9]].map(function (q) { return proj(q[0], q[1], q[2]); });
+      var pts = [[-14, 0, 0], [MAXX + 14, 0, 0], [MAXX + 14, MAXY, 0], [-14, MAXY, 0], [-14, 0, 9], [MAXX + 14, 0, 9]].map(function (q) { return proj(q[0], q[1], q[2]); });
       var x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
       pts.forEach(function (q) { x1 = Math.min(x1, q.x); x2 = Math.max(x2, q.x); y1 = Math.min(y1, q.y); y2 = Math.max(y2, q.y); });
       st.S = Math.min(st.W * 0.97 / (x2 - x1), st.H * 0.97 / (y2 - y1 + 10)) * st.zoom;
@@ -332,21 +332,30 @@
       });
       // labels
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-      function label(text, x, y, z, size, color, bold) {
+      function label(text, x, y, z, size, color, bold, halo, hw) {
         var q = P(x, y, z); ctx.font = (bold ? 'bold ' : '') + size + 'px Arial, sans-serif';
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.strokeText(text, q.x, q.y);
+        ctx.lineWidth = hw || 3; ctx.strokeStyle = halo || 'rgba(255,255,255,.92)'; ctx.strokeText(text, q.x, q.y);
         ctx.fillStyle = color || '#0f172a'; ctx.fillText(text, q.x, q.y);
       }
       var fs = Math.max(7, Math.min(14, st.S * 1.55));
+      var GCOL = { H: '#7c2d12', G: '#15803d', V: '#1e40af', F: '#be185d', M: '#6b21a8', P: '#0f766e', B: '#b45309', CC: '#be123c', C: '#be123c', S: '#334155' };
+      function gkey(n) { return n.indexOf('Choir') === 0 ? 'C' : n.charAt(0); }
+      function short(n) { var p = n.split(' '); return n.charAt(0) + (p[1] || ''); }
       label('ALTAR', 77, 36, 5.2, fs + 2, '#44403c', true);
       label('Altar call space', 79, 55, 0.2, fs, '#92400e', false);
       label('Instruments', 40.5, 10.4, 1.8, fs - 1, '#475569', false);
       label('CAM', 87, 97, 3, fs - 1, '#475569', false);
       label('FAITH', 80, 231, 0, fs + 1, '#166534', true);
-      [['HONOUR', 154, 25], ['GRACE', 154, 82], ['VICTORY', 154, 135], ['FAVOUR', 154, 183], ['BLESSING', 6.5, 76], ['PEACE', 6.5, 134], ['MERCY', 6.5, 183], ['CHOIR', 6.5, 30]].forEach(function (t) {
-        label(t[0], t[1], t[2], 0.3, Math.max(7, fs - 3), '#166534', true);
+      var big = Math.max(12, Math.min(26, st.S * 2.5));
+      [['HONOUR', 154, 25], ['GRACE', 154, 82], ['VICTORY', 154, 135], ['FAVOUR', 154, 183], ['BLESSING', 6.5, 84], ['PEACE', 6.5, 134], ['MERCY', 6.5, 183], ['CHOIR', 6.5, 22]].forEach(function (t) {
+        var ox = t[1] < 80 ? -2.4 : 162.4, q0 = P(ox, t[2] - 6, 0.3), q1 = P(ox, t[2] + 6, 0.3), qm = P(ox, t[2], 0.3);
+        var ang = Math.atan2(q1.y - q0.y, q1.x - q0.x); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
+        ctx.save(); ctx.translate(qm.x, qm.y); ctx.rotate(ang);
+        ctx.font = 'bold ' + Math.max(10, big - 6) + 'px Arial, sans-serif'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.97)'; ctx.strokeText(t[0], 0, 0);
+        ctx.fillStyle = GCOL[t[0] === 'CHOIR' ? 'C' : t[0].charAt(0)] || '#166534'; ctx.fillText(t[0], 0, 0); ctx.restore();
       });
 
+      var late = [];
       // the person: stands at the cluster being counted, or at the Faith door; a dashed arrow shows the way to the next cluster
       if (opts.who) {
         var w = opts.who(st.goTo) || {}, at = B[NAMES[w.at]], nx = B[NAMES[w.next]];
@@ -387,16 +396,20 @@
         cuboid(px - 1, py - 0.6, px + 1, py + 0.6, 3.4 + bob, 7 + bob, '#ea580c');      // body
         var hd = P(px, py, 8.4 + bob), hr = Math.max(3, st.S * 0.95);
         ctx.fillStyle = '#fcd9b6'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(hd.x, hd.y, hr, 0, 7); ctx.fill(); ctx.stroke();
-        label(at ? (walking ? 'Walking to ' : 'YOU: ') + w.at : 'YOU: tap a block to walk there', px, py, 12.6 + bob, Math.max(8, fs - 1), '#9a3412', true);
-        if (nx && at && !walking && w.at !== w.next) label('Next: ' + w.next, standPoint(nx)[0], standPoint(nx)[1], 6, Math.max(8, fs - 1), '#9a3412', true);
+        late.push([at ? (walking ? 'Walking to ' : 'YOU: ') + w.at : 'YOU: tap a block to walk there', px, py, 12.6 + bob, Math.max(11, fs), '#9a3412', true, '#fff7ed', 5]);
+        if (nx && at && !walking && w.at !== w.next) late.push(['Next: ' + w.next, standPoint(nx)[0], standPoint(nx)[1], 6, Math.max(11, fs), '#9a3412', true, '#fff7ed', 5]);
       }
       var showAll = st.S > 3.2;
       B.forEach(function (b) {
-        var inf = info(b.name), wpx = Math.abs(b.x2 - b.x1) * st.S, nm = b.name;
-        if (!inf.glow && wpx < 30 && !showAll) { if (wpx < 13) return; nm = nm.split(' ').pop(); }
-        label(nm, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 - (inf.sub ? 1.3 : 0), b.o.gallery ? 10.5 : 3.6, fs, inf.glow ? '#1d4ed8' : '#0f172a', !!inf.glow);
-        if (inf.sub && (wpx > 40 || showAll)) label(inf.sub, (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2 + 2.2, b.o.gallery ? 10.5 : 3.6, Math.max(7, fs - 2), '#334155', false);
+        var inf = info(b.name), wpx = Math.abs(b.x2 - b.x1) * st.S, bpx = Math.abs(b.y2 - b.y1) * st.S, gc = GCOL[gkey(b.name)] || '#0f172a';
+        var useShort = (wpx < 84 && !(showAll && wpx > 60)) || bpx < 44, nm = useShort ? short(b.name) : b.name;
+        var sz = Math.max(12, Math.min(useShort ? 26 : 20, st.S * (useShort ? 2.6 : 2.0)));
+        if (bpx < sz * 0.9 && !inf.glow) sz = Math.max(9, bpx * 0.8);
+        var cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2 - (inf.sub && !useShort ? 1.3 : 0), zz = b.o.gallery ? 10.5 : 3.6;
+        if (inf.glow) label(nm, cx, cy, zz, sz + 3, gc, true, '#fde047', 6); else label(nm, cx, cy, zz, sz, gc, true, 'rgba(255,255,255,.96)', 4.5);
+        if (inf.sub && (wpx > 50 || showAll) && !useShort) label(inf.sub, cx, (b.y1 + b.y2) / 2 + 2.6, zz, Math.max(8, sz - 5), '#334155', true, 'rgba(255,255,255,.95)', 3.5);
       });
+      late.forEach(function (l) { label.apply(null, l); });
     }
     var last = 0;
     function loop(t) {
