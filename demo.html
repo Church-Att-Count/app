@@ -31,7 +31,7 @@ a{color:#1a73e8}
 </style></head><body>
 <div class="wrap">
 <h1>Live counting demo</h1>
-<div class="banner"><b>This is only a simulation.</b> Pretend counters are counting the hall right now. Nothing is sent or saved, and your real counts are not touched. Watch how clusters change colour as the numbers arrive.</div>
+<div class="banner"><b>This is only a simulation.</b> Eight pretend counters come in through the Faith door, walk the aisles to their clusters and count them, just as real counters do. Nothing is sent or saved, and your real counts are not touched. Watch the people move and the clusters change colour as the numbers arrive.</div>
 
 <div class="card">
   <div class="bar">
@@ -70,59 +70,83 @@ a{color:#1a73e8}
 <script src="hall3d.js"></script>
 <script>
 (function () {
-  var NAMES = ['Ada', 'Emeka', 'Ngozi', 'Chidi', 'Funke', 'Ibrahim'];
+  var PEOPLE = [
+    ['Ada', '#ea580c', ['Honour 1', 'Honour 2', 'Honour 3', 'Grace 1a', 'Grace 1b', 'Grace 2']],
+    ['Emeka', '#2563eb', ['Choir 1', 'Choir 2', 'Choir 3', 'Blessing 2b', 'Blessing 2a', 'Blessing 1']],
+    ['Ngozi', '#16a34a', ['Grace 3', 'Grace 4a', 'Grace 4b', 'Grace 5', 'Grace 6']],
+    ['Chidi', '#9333ea', ['Blessing 3', 'Blessing 4a', 'Blessing 4b', 'Blessing 6b', 'Blessing 6a', 'Blessing 5']],
+    ['Funke', '#db2777', ['Grace 9', 'Grace 8', 'Grace 7b', 'Grace 7a', 'Victory 1', 'Victory 2', 'Victory 3']],
+    ['Ibrahim', '#0891b2', ['Victory 4', 'Victory 5', 'Victory 6', 'Peace 4', 'Peace 3']],
+    ['Amaka', '#ca8a04', ['Peace 1', 'Peace 2', 'Mercy 1', 'Mercy 2', 'Mercy 4', 'Mercy 3', 'Studio 1']],
+    ['Tunde', '#4b5563', ['Favour 1', 'Favour 2', 'Favour 3', 'Favour 4', 'Favour 5', 'Favour 6', 'Studio 2']]
+  ];
   var COL = { wait: '#e2e8f0', count: '#fde68a', queued: '#fed7aa', done: '#bbf7d0', redo: '#fecaca' };
   var blocks = HallView.blocks.map(function (b) { return { name: b.name, total: b.total }; });
-  var st, speed = 1, playing = true, view, timer, last;
+  var st, speed = 1, playing = true, view, last;
   function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function isHC(n) { return /^(Honour|Choir)/.test(n || ''); }
   function reset() {
-    st = { t: 0, clusters: {}, counters: [], feed: [], M: 0, W: 0, C: 0, received: 0, queuedN: 0 };
-    var list = blocks.slice();
-    list.forEach(function (b) {
-      var seats = b.total || rnd(14, 26), fill = 0.62 + Math.random() * 0.36, n = Math.round(seats * fill);
-      var c = Math.round(n * (0.1 + Math.random() * 0.08)), m = Math.round((n - c) * (0.36 + Math.random() * 0.06)), w = n - c - m;
-      st.clusters[b.name] = { name: b.name, M: m, W: w, C: c, state: 'wait', by: '', pct: 0 };
+    st = { t: 0, clusters: {}, counters: [], M: 0, W: 0, C: 0, received: 0, queuedN: 0 };
+    blocks.forEach(function (b) {
+      var seats = b.total || rnd(14, 26), n = Math.round(seats * (0.62 + Math.random() * 0.36));
+      var c = Math.round(n * (0.1 + Math.random() * 0.08)), m = Math.round((n - c) * (0.36 + Math.random() * 0.06));
+      st.clusters[b.name] = { name: b.name, M: m, W: n - c - m, C: c, state: 'wait', by: '', pct: 0 };
     });
-    // each counter gets a run of neighbouring clusters from the plan order
-    var order = list.map(function (b) { return b.name; }), per = Math.ceil(order.length / NAMES.length);
-    st.counters = NAMES.map(function (n, i) { return { name: n, todo: order.slice(i * per, (i + 1) * per), cur: null, phase: 'idle', t: 0, dur: 0, off: false }; });
-    document.getElementById('all').textContent = order.length;
+    st.counters = PEOPLE.map(function (p, i) {
+      return { id: i, name: p[0], color: p[1], todo: p[2].filter(function (n) { return st.clusters[n]; }), cur: null, prev: null, phase: 'start', t: -i * 1.3, dur: 0,
+        x: 66 + i * 4, y: 224, path: null, pi: 0, queue: [], redone: false, up: false };
+    });
+    document.getElementById('all').textContent = blocks.length;
     document.getElementById('feed').innerHTML = '';
-    render(); log('Counting begins. Counters are walking to their clusters.', '');
+    render(); log('Counting begins. The counters come in through the Faith door.', '');
   }
   function log(t, cls) {
     var f = document.getElementById('feed'), d = document.createElement('div'); if (cls) d.className = cls;
-    var m = Math.floor(st.t / 60), s = Math.floor(st.t % 60); d.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s + '  ' + t;
+    var m = Math.floor(st.t / 60), s = Math.floor(Math.max(0, st.t) % 60); d.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s + '  ' + t;
     f.insertBefore(d, f.firstChild); while (f.childNodes.length > 10) f.removeChild(f.lastChild);
   }
+  function goTo(c, tx, ty, names) {
+    c.path = HallView.route(c.x, c.y, tx, ty, isHC(c.cur) || isHC(c.prev), names); c.pi = 1;
+  }
+  function walk(c, dt) {                                // returns true when the end of the path is reached
+    var left = 30 * dt * speed;
+    while (c.path && c.pi < c.path.length && left > 0) {
+      var w = c.path[c.pi], dx = w[0] - c.x, dy = w[1] - c.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= left) { c.x = w[0]; c.y = w[1]; left -= d; c.pi++; } else { c.x += dx / d * left; c.y += dy / d * left; left = 0; }
+    }
+    return !c.path || c.pi >= c.path.length;
+  }
   function step(dt) {
-    st.t += dt;
+    st.t += dt * speed;
     st.counters.forEach(function (c) {
-      c.t += dt;
+      // numbers waiting on the phone are sent when the signal returns
+      c.queue = c.queue.filter(function (q) { q.left -= dt * speed; if (q.left <= 0) { receive(q.name); log('Signal is back. ' + c.name + '\'s ' + q.name + ' numbers were sent.', 'ok'); return false; } return true; });
+      if (c.phase === 'start') { c.t += dt * speed; if (c.t >= 0) c.phase = 'idle'; return; }
       if (c.phase === 'idle') {
-        if (!c.todo.length) { c.phase = 'finished'; log(c.name + ' has finished all clusters. Well done!', 'ok'); return; }
-        c.cur = c.todo.shift(); c.phase = 'walk'; c.t = 0; c.dur = rnd(2, 4);
-      } else if (c.phase === 'walk') {
-        if (c.t >= c.dur) { c.phase = 'count'; c.t = 0; c.dur = rnd(7, 12); st.clusters[c.cur].state = 'count'; st.clusters[c.cur].by = c.name; log(c.name + ' starts counting ' + c.cur + '.', ''); }
-      } else if (c.phase === 'count') {
-        var cl = st.clusters[c.cur]; cl.pct = Math.min(100, Math.round(c.t / c.dur * 100));
+        if (!c.todo.length) { c.phase = 'leave'; c.cur = null; var ex = 66 + c.id * 4; goTo(c, ex, 224, []); return; }
+        c.prev = c.cur; c.cur = c.todo.shift(); var sp = HallView.stand(c.cur);
+        goTo(c, sp[0], sp[1], [c.cur, c.prev]); c.phase = 'walk'; return;
+      }
+      if (c.phase === 'walk') { if (walk(c, dt)) { c.phase = 'count'; c.t = 0; c.dur = rnd(8, 13); c.up = HallView.isGallery(c.cur); var cl = st.clusters[c.cur]; cl.state = 'count'; cl.by = c.name; log(c.name + ' starts counting ' + c.cur + '.', ''); } return; }
+      if (c.phase === 'count') {
+        c.t += dt * speed; var cl2 = st.clusters[c.cur]; cl2.pct = Math.min(100, Math.round(c.t / c.dur * 100));
         if (c.t >= c.dur) {
-          if (!c.redone && Math.random() < 0.08) { c.redone = true; cl.state = 'redo'; c.phase = 'redo'; c.t = 0; c.dur = rnd(4, 6); log(c.name + ' is not sure of the count in ' + c.cur + ' and counts the rows again.', 'chk'); return; }
+          if (!c.redone && Math.random() < 0.08) { c.redone = true; cl2.state = 'redo'; c.phase = 'redo'; c.t = 0; c.dur = rnd(4, 6); log(c.name + ' is not sure of the count in ' + c.cur + ' and counts the rows again.', 'chk'); return; }
           submit(c);
         }
-      } else if (c.phase === 'redo') {
-        if (c.t >= c.dur) { st.clusters[c.cur].state = 'count'; submit(c); }
-      } else if (c.phase === 'sync') {
-        if (c.t >= c.dur) { receive(c.cur); log('Signal is back. ' + c.name + '\'s ' + c.cur + ' numbers were sent.', 'ok'); c.phase = 'idle'; c.cur = null; }
+        return;
       }
+      if (c.phase === 'redo') { c.t += dt * speed; if (c.t >= c.dur) { st.clusters[c.cur].state = 'count'; submit(c); } return; }
+      if (c.phase === 'leave') { if (walk(c, dt)) { c.phase = 'finished'; log(c.name + ' has finished all clusters. Well done!', 'ok'); } return; }
     });
   }
   function submit(c) {
-    var cl = st.clusters[c.cur]; c.redone = false; cl.pct = 100;
+    var cl = st.clusters[c.cur]; c.redone = false; cl.pct = 100; c.up = false;
     if (Math.random() < 0.14) {
-      cl.state = 'queued'; c.phase = 'sync'; c.t = 0; c.dur = rnd(6, 10); st.queuedN++;
-      log(c.name + ' counted ' + c.cur + ' but has no signal. The numbers are saved on the phone and will be sent later.', 'off');
-    } else { receive(c.cur); log(c.name + ' sent ' + c.cur + ': ' + (cl.M + cl.W + cl.C) + ' people (' + cl.M + ' men, ' + cl.W + ' women, ' + cl.C + ' children).', 'ok'); c.phase = 'idle'; c.cur = null; }
+      cl.state = 'queued'; c.queue.push({ name: c.cur, left: rnd(14, 22) }); st.queuedN++;
+      log(c.name + ' counted ' + c.cur + ' but has no signal. The numbers are saved on the phone, and ' + c.name + ' walks on to the next cluster.', 'off');
+    } else { receive(c.cur); log(c.name + ' sent ' + c.cur + ': ' + (cl.M + cl.W + cl.C) + ' people (' + cl.M + ' men, ' + cl.W + ' women, ' + cl.C + ' children).', 'ok'); }
+    c.phase = 'idle';
   }
   function receive(name) {
     var cl = st.clusters[name]; if (cl.state === 'queued') st.queuedN--;
@@ -131,37 +155,45 @@ a{color:#1a73e8}
   function info(n) {
     var cl = st.clusters[n]; if (!cl) return { color: COL.wait };
     var o = { color: COL[cl.state] || COL.wait, chair: '#64748b' };
-    if (cl.state === 'count' || cl.state === 'redo') { o.glow = true; o.sub = cl.by + ' ' + cl.pct + '%'; }
-    else if (cl.state === 'queued') o.sub = 'no signal';
-    else if (cl.state === 'done') o.sub = String(cl.M + cl.W + cl.C);
+    if (cl.state === 'count' || cl.state === 'redo') o.glow = true;
+    if (cl.state === 'queued') o.sub = 'no signal'; else if (cl.state === 'done') o.sub = String(cl.M + cl.W + cl.C);
     return o;
+  }
+  function crowd() {
+    var out = [];
+    st.counters.forEach(function (c) {
+      if (c.phase === 'start' && c.t < 0) return;
+      var walking = c.phase === 'walk' || c.phase === 'leave', counting = c.phase === 'count' || c.phase === 'redo', cl = c.cur && st.clusters[c.cur];
+      var label = c.name + (counting ? ' ' + c.cur + ' ' + cl.pct + '%' : (c.phase === 'walk' && c.cur ? ' > ' + c.cur : ''));
+      out.push({ id: c.id, x: c.x, y: c.y + (counting && c.up ? 3.4 : 0), z: counting && c.up ? 4 : 0, color: c.color, walking: walking, label: c.phase === 'finished' ? '' : label });
+    });
+    return out;
   }
   function render() {
     document.getElementById('tM').textContent = st.M; document.getElementById('tW').textContent = st.W; document.getElementById('tC').textContent = st.C; document.getElementById('tT').textContent = st.M + st.W + st.C;
     document.getElementById('done').textContent = st.received;
     document.getElementById('wait').textContent = st.queuedN ? st.queuedN + ' counted on a phone but not sent yet (no signal).' : '';
-    var m = Math.floor(st.t / 60), s = Math.floor(st.t % 60);
+    var m = Math.floor(st.t / 60), s = Math.floor(Math.max(0, st.t) % 60);
     document.getElementById('clock').textContent = 'Time since counting began: ' + m + ':' + (s < 10 ? '0' : '') + s + (st.received === Object.keys(st.clusters).length ? '  (all clusters received)' : '');
     document.getElementById('cn').innerHTML = st.counters.map(function (c) {
-      var t = c.phase === 'walk' ? 'Walking to ' + c.cur : c.phase === 'count' ? 'Counting ' + c.cur : c.phase === 'redo' ? 'Counting ' + c.cur + ' again' : c.phase === 'sync' ? c.cur + ': no signal, waiting' : c.phase === 'finished' ? 'Finished' : 'Getting ready';
-      var pct = c.phase === 'count' ? st.clusters[c.cur].pct : (c.phase === 'sync' || c.phase === 'finished' ? 100 : 0);
-      return '<div class="cc"><div class="nm">' + c.name + '</div><div class="st">' + t + '</div><div class="pg"><i style="width:' + pct + '%"></i></div></div>';
+      var cl = c.cur && st.clusters[c.cur], t = c.phase === 'walk' ? 'Walking to ' + c.cur : c.phase === 'count' ? 'Counting ' + c.cur : c.phase === 'redo' ? 'Counting ' + c.cur + ' again' : c.phase === 'leave' ? 'Going back to the door' : c.phase === 'finished' ? 'Finished' : 'Getting ready';
+      if (c.queue.length) t += ' (' + c.queue.length + ' waiting to send)';
+      var pct = c.phase === 'count' ? cl.pct : (c.phase === 'finished' ? 100 : 0);
+      return '<div class="cc"><div class="nm"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + c.color + ';margin-right:6px"></i>' + c.name + ' <span class="small">' + (c.todo.length + (c.cur && c.phase !== 'idle' ? 1 : 0)) + ' to go</span></div><div class="st">' + t + '</div><div class="pg"><i style="width:' + pct + '%;background:' + c.color + '"></i></div></div>';
     }).join('');
     if (view) view.refresh();
   }
   function tick(now) {
     var dt = Math.min(0.25, (now - (last || now)) / 1000); last = now;
-    if (playing) { step(dt * speed); render(); }
-    timer = requestAnimationFrame(tick);
+    if (playing) { step(dt); render(); }
+    requestAnimationFrame(tick);
   }
   function setSpeed(k) { speed = k; ['s1', 's2', 's4'].forEach(function (id) { document.getElementById(id).className = id === 's' + k ? 'on' : ''; }); }
   function init() {
     reset();
-    var canvas = document.getElementById('map');
-    view = HallView.create(canvas, { info: info, onPick: function (n) {
+    view = HallView.create(document.getElementById('map'), { info: info, crowd: crowd, onPick: function (n) {
       var cl = st.clusters[n]; if (!cl) return;
-      var txt = n + ': ' + (cl.state === 'wait' ? 'waiting to be counted.' : cl.state === 'done' ? cl.by + ' counted ' + (cl.M + cl.W + cl.C) + ' people (' + cl.M + ' men, ' + cl.W + ' women, ' + cl.C + ' children).' : cl.state === 'queued' ? cl.by + ' has counted it but has no signal yet.' : cl.by + ' is counting it now (' + cl.pct + '%).');
-      document.getElementById('pick').textContent = txt;
+      document.getElementById('pick').textContent = n + ': ' + (cl.state === 'wait' ? 'waiting to be counted.' : cl.state === 'done' ? cl.by + ' counted ' + (cl.M + cl.W + cl.C) + ' people (' + cl.M + ' men, ' + cl.W + ' women, ' + cl.C + ' children).' : cl.state === 'queued' ? cl.by + ' has counted it but has no signal yet.' : cl.by + ' is counting it now (' + cl.pct + '%).');
     } });
     view.start();
     if (window.innerHeight > window.innerWidth) { view.view('top'); document.getElementById('vT').className = 'on'; document.getElementById('vA').className = ''; }
@@ -172,7 +204,7 @@ a{color:#1a73e8}
     document.getElementById('vT').onclick = function () { view.view('top'); this.className = 'on'; document.getElementById('vA').className = ''; };
     document.getElementById('vL').onclick = function () { view.turn(-30); }; document.getElementById('vR').onclick = function () { view.turn(30); };
     document.getElementById('vI').onclick = function () { view.zoomBy(1.3); }; document.getElementById('vO').onclick = function () { view.zoomBy(0.77); };
-    timer = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   }
   init();
   window._demo = { get st() { return st; }, setSpeed: setSpeed };

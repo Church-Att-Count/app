@@ -380,6 +380,20 @@
       });
 
       var late = [];
+      if (opts.crowd) {                                  // several walking people (used by the live demo): each is {x, y, z, color, label, walking}
+        var cr = (opts.crowd() || []).map(function (c) { return { c: c, d: P(c.x, c.y, 0).y }; }).sort(function (a, b) { return a.d - b.d; });
+        cr.forEach(function (o) {
+          var c = o.c, T = Date.now() - st.t0, ph = (c.id || 0) * 0.9, zo2 = c.z || 0;
+          var sw2 = c.walking ? Math.sin(T / 120 + ph) * 1.1 : 0, bb = zo2 + Math.abs(Math.sin(T / (c.walking ? 120 : 340) + ph)) * (c.walking ? 1.2 : 0.4);
+          var f1 = P(c.x, c.y, zo2); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(f1.x, f1.y, st.S * 1.4, st.S * 0.65, 0, 0, 7); ctx.fill();
+          cuboid(c.x - 0.7, c.y - 0.4 + sw2, c.x - 0.1, c.y + 0.4 + sw2, bb, 3.4 + bb, '#1e293b');
+          cuboid(c.x + 0.1, c.y - 0.4 - sw2, c.x + 0.7, c.y + 0.4 - sw2, bb, 3.4 + bb, '#1e293b');
+          cuboid(c.x - 1, c.y - 0.6, c.x + 1, c.y + 0.6, 3.4 + bb, 7 + bb, c.color || '#ea580c');
+          var h1 = P(c.x, c.y, 8.4 + bb), r1 = Math.max(3, st.S * 0.95);
+          ctx.fillStyle = '#fcd9b6'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(h1.x, h1.y, r1, 0, 7); ctx.fill(); ctx.stroke();
+          if (c.label) late.push([c.label, c.x, c.y, 12.6 + bb, Math.max(10, fs - 1), c.color || '#9a3412', true, 'rgba(255,255,255,.97)', 4.5]);
+        });
+      }
       // the person: stands at the cluster being counted, or at the Faith door; a dashed arrow shows the way to the next cluster
       if (opts.who) {
         var w = opts.who(st.goTo) || {}, at = B[NAMES[w.at]], nx = B[NAMES[w.next]];
@@ -438,7 +452,7 @@
     var last = 0;
     function loop(t) {
       if (st.stop) return;
-      var animating = (anyGlow || !!opts.who) && (t - last > 70);
+      var animating = (anyGlow || !!opts.who || !!opts.crowd) && (t - last > 70);
       if (st.dirty || animating) { st.dirty = false; last = t; draw(); }
       st.raf = requestAnimationFrame(loop);
     }
@@ -545,5 +559,5 @@
     return { view: v, sheet: sheet, close: close, refresh: function () { v.refresh(); legend(); } };
   }
 
-  window.HallView = { create: create, openOverlay: openOverlay, _route: function (a, b, c, d, e, f) { return route(a, b, c, d, e, f); }, _rects: function () { return B.map(function (b) { return [b.name, b.x1, b.y1, b.x2, b.y2]; }); }, _stand: function (n) { return standPoint(B[NAMES[n]]); }, blocks: B.map(function (b) { return { name: b.name, rows: b.rows, total: b.total }; }) };
+  window.HallView = { create: create, openOverlay: openOverlay, route: function (a, b, c, d, e, f) { return route(a, b, c, d, e, f); }, stand: function (n) { return standPoint(B[NAMES[n]]); }, isGallery: function (n) { var b = B[NAMES[n]]; return !!(b && b.o.gallery); }, _route: function (a, b, c, d, e, f) { return route(a, b, c, d, e, f); }, _rects: function () { return B.map(function (b) { return [b.name, b.x1, b.y1, b.x2, b.y2]; }); }, _stand: function (n) { return standPoint(B[NAMES[n]]); }, blocks: B.map(function (b) { return { name: b.name, rows: b.rows, total: b.total }; }) };
 })();
