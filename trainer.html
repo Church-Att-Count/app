@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Count in the hall</title><meta name="theme-color" content="#1a73e8">
+<meta name="description" content="Practise counting a cluster in the hall. Nothing is sent or saved.">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;color:#111}
+.wrap{max-width:1000px;margin:0 auto;padding:12px}
+h1{font-size:22px;margin:6px 0}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.banner{background:#fff7e0;border:1px solid #f0c36d;border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr;gap:0 12px}
+@media(min-width:900px){.grid{grid-template-columns:1.3fr 1fr;align-items:start}}
+button{padding:12px 14px;border:0;border-radius:10px;font-size:15px;font-weight:bold;background:#e5e7eb;color:#111}
+button.primary{background:#1a73e8;color:#fff}button.on{background:#1a73e8;color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+#mapBox{position:relative;height:60vh;min-height:340px;border-radius:12px;overflow:hidden;background:#e8edf4}
+#map{width:100%;height:100%;display:block;touch-action:none}
+.say{background:#111827;color:#fff;border-radius:12px;padding:12px 14px;font-size:18px;font-weight:bold;margin-bottom:12px;line-height:1.3}
+.dots{font-size:24px;line-height:1.4;letter-spacing:2px;word-break:break-all}
+.row{display:flex;gap:6px;align-items:center;margin:8px 0}
+.row b{flex:0 0 auto;font-size:13px}
+input{flex:1;min-width:0;padding:12px;font-size:20px;border:1px solid #ccc;border-radius:8px;text-align:center}
+.small{font-size:13px;color:#555}.good{color:#137333}.bad{color:#b3261e}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}
+a{color:#1a73e8}
+</style></head><body>
+<div class="wrap">
+<h1>Count in the hall</h1>
+<div class="banner"><b>This is only practice.</b> You are the orange person. Tap a cluster on the map and you will walk to it along the aisles. When you arrive, count the people shown and type the numbers. Nothing is sent or saved.</div>
+<div class="say" id="say">Tap a cluster on the map to begin.</div>
+<div class="grid">
+<div class="card">
+  <div id="mapBox"><canvas id="map"></canvas></div>
+  <div class="bar" style="margin-top:8px"><button id="vA" class="on">Angle</button><button id="vT">Top</button><button id="vL">&#8634;</button><button id="vR">&#8635;</button><button id="vI">+</button><button id="vO">&minus;</button></div>
+  <div class="legend"><span><i style="background:#e2e8f0"></i>Not counted</span><span><i style="background:#bbf7d0"></i>Correct</span><span><i style="background:#fecaca"></i>Not correct</span></div>
+</div>
+<div>
+<div class="card" id="work"><b>Your counting card</b><div class="small" id="wk" style="margin-top:6px">Walk to a cluster first.</div></div>
+<div class="card"><b>Your score</b><div id="score" class="small" style="margin-top:4px">No clusters counted yet.</div></div>
+<div class="card small"><a href="demo.html">Watch the live demo</a> &middot; <a href="practice.html">Practise counting rows</a> &middot; <a href="index.html">Back to the app</a></div>
+</div></div>
+</div>
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<script src="hall3d.js"></script>
+<script>
+(function () {
+  var X0 = 66, Y0 = 224, me = { x: X0, y: Y0, path: null, pi: 0, cur: null, prev: null, phase: 'idle', up: false };
+  var res = {}, rows = null, view, last, ok = 0, tried = 0, exact = 0;
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function isHC(n) { return /^(Honour|Choir)/.test(n || ''); }
+  function $(i) { return document.getElementById(i); }
+  function say(t) { $('say').textContent = t; }
+  function dots(n, ch) { var s = ''; for (var i = 0; i < n; i++) s += ch + (i % 5 === 4 ? ' ' : ''); return s; }
+  function info(n) {
+    var o = { color: '#e2e8f0', chair: '#64748b' }, r = res[n];
+    if (r) { o.color = r.right ? '#bbf7d0' : '#fecaca'; o.sub = String(r.total); }
+    if (me.cur === n && (me.phase === 'count' || me.phase === 'walk')) o.glow = true;
+    return o;
+  }
+  function crowd() { return [{ id: 1, x: me.x, y: me.y + (me.up && me.phase === 'count' ? 3.4 : 0), z: me.up && me.phase === 'count' ? 4 : 0, color: '#ea580c', walking: me.phase === 'walk', label: 'You' }]; }
+  function pick(n) {
+    if (me.phase === 'walk') { say('Please wait until you arrive.'); return; }
+    if (me.phase === 'count') { say('Finish counting ' + me.cur + ' first (or press Skip).'); return; }
+    if (res[n]) { say(n + ' is already done. Choose another cluster.'); return; }
+    me.prev = me.cur; me.cur = n; var sp = HallView.stand(n);
+    me.path = HallView.route(me.x, me.y, sp[0], sp[1], isHC(me.cur) || isHC(me.prev), [me.cur, me.prev]); me.pi = 1; me.phase = 'walk';
+    say('Walking to ' + n + '…'); $('wk').textContent = 'Walking to ' + n + '…';
+  }
+  function arrive() {
+    me.phase = 'count'; me.up = HallView.isGallery(me.cur);
+    var n = rnd(3, 4), h = '';
+    rows = [];
+    for (var i = 0; i < n; i++) { var r = { m: rnd(1, 9), w: rnd(2, 10), c: rnd(0, 4) }; rows.push(r);
+      h += '<div style="margin-top:8px"><b>Row ' + (i + 1) + '</b><div class="dots" aria-hidden="true"><span style="color:#1a73e8">' + dots(r.m, '●') + '</span> <span style="color:#d6336c">' + dots(r.w, '●') + '</span> <span style="color:#e08a00">' + dots(r.c, '●') + '</span></div></div>'; }
+    $('wk').innerHTML = '<div><b>' + me.cur + '</b>: count the whole cluster.</div><div class="small">Blue = men, pink = women, orange = children</div>' + h +
+      '<div class="row"><b>Men</b><input id="im" inputmode="numeric"><b>Women</b><input id="iw" inputmode="numeric"><b>Kids</b><input id="ic" inputmode="numeric"></div>' +
+      '<div class="bar"><button class="primary" id="send">Send my count</button><button id="skip">Skip</button></div><div id="out" style="margin-top:8px"></div>';
+    $('send').onclick = send; $('skip').onclick = function () { me.phase = 'idle'; me.up = false; rows = null; $('wk').textContent = 'Skipped. Choose another cluster.'; say('Skipped. Tap another cluster.'); };
+    say('You are at ' + me.cur + '. Count the people and type the numbers.');
+  }
+  function send() {
+    var t = { m: 0, w: 0, c: 0 }; rows.forEach(function (r) { t.m += r.m; t.w += r.w; t.c += r.c; });
+    var v = { m: parseInt($('im').value, 10) || 0, w: parseInt($('iw').value, 10) || 0, c: parseInt($('ic').value, 10) || 0 };
+    var right = v.m === t.m && v.w === t.w && v.c === t.c, tot = t.m + t.w + t.c;
+    res[me.cur] = { right: right, total: tot }; tried++; if (right) ok++;
+    $('out').innerHTML = right ? '<div class="good"><b>Correct.</b> ' + t.m + ' men, ' + t.w + ' women, ' + t.c + ' children.</div>' :
+      '<div class="bad"><b>Not quite.</b> You typed ' + v.m + ' / ' + v.w + ' / ' + v.c + '. The answer is ' + t.m + ' men, ' + t.w + ' women, ' + t.c + ' children. In real counting, start the row again if you lose count.</div>';
+    $('send').disabled = true; me.phase = 'idle'; me.up = false; rows = null;
+    $('score').textContent = ok + ' of ' + tried + ' clusters exactly right. ' + (tried - ok ? 'Take your time, and recount a row when unsure.' : 'Well done!');
+    say((right ? 'Correct! ' : 'Not quite. ') + 'Tap another cluster to count it.'); view.refresh();
+  }
+  function tick(now) {
+    var dt = Math.min(0.25, (now - (last || now)) / 1000); last = now;
+    if (me.phase === 'walk') {
+      var left = 34 * dt;
+      while (me.path && me.pi < me.path.length && left > 0) { var w = me.path[me.pi], dx = w[0] - me.x, dy = w[1] - me.y, d = Math.sqrt(dx * dx + dy * dy);
+        if (d <= left) { me.x = w[0]; me.y = w[1]; left -= d; me.pi++; } else { me.x += dx / d * left; me.y += dy / d * left; left = 0; } }
+      if (!me.path || me.pi >= me.path.length) arrive();
+      view.refresh();
+    }
+    requestAnimationFrame(tick);
+  }
+  view = HallView.create($('map'), { info: info, crowd: crowd, onPick: pick });
+  view.start();
+  if (window.innerHeight > window.innerWidth) { view.view('top'); $('vT').className = 'on'; $('vA').className = ''; }
+  $('vA').onclick = function () { view.view('angle'); this.className = 'on'; $('vT').className = ''; };
+  $('vT').onclick = function () { view.view('top'); this.className = 'on'; $('vA').className = ''; };
+  $('vL').onclick = function () { view.turn(-30); }; $('vR').onclick = function () { view.turn(30); };
+  $('vI').onclick = function () { view.zoomBy(1.3); }; $('vO').onclick = function () { view.zoomBy(0.77); };
+  requestAnimationFrame(tick);
+  window._tr = { me: me, pick: pick, get res() { return res; } };
+})();
+</script></body></html>

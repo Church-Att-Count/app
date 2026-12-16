@@ -5,7 +5,22 @@
 <style>
 *{box-sizing:border-box}
 body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;color:#111}
-.wrap{max-width:720px;margin:0 auto;padding:12px}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+.grid{display:grid;grid-template-columns:1fr;gap:0 12px}
+@media(min-width:900px){.grid{grid-template-columns:1.45fr 1fr;align-items:start}}
+.cap{background:#111827;color:#fff;border-radius:12px;padding:12px 14px;font-size:19px;font-weight:bold;min-height:56px;margin-bottom:12px;line-height:1.3}
+.cap small{display:block;font-size:12px;font-weight:normal;color:#9ca3af;margin-bottom:2px}
+.scn button{background:#e5e7eb}.scn button.on{background:#16a34a;color:#fff}
+.sup .ar{display:flex;align-items:center;gap:8px;font-size:13px;margin:4px 0}.sup .ar b{flex:0 0 70px}.sup .ar .pg{flex:1;margin:0}.sup .ar span{flex:0 0 46px;text-align:right}
+.flag{font-size:13px;padding:6px 8px;border-radius:8px;margin-top:6px}.flag.o{background:#ffedd5;color:#9a3412}.flag.r{background:#fee2e2;color:#991b1b}.flag.g{background:#e6f4ea;color:#137333}
+.phone{border:6px solid #1f2937;border-radius:26px;padding:10px;max-width:290px;margin:8px auto 0;background:#fff}
+.phone .net{font-size:12px;font-weight:bold;display:flex;justify-content:space-between;margin-bottom:6px}
+.phone h4{margin:4px 0 8px;font-size:16px}
+.ph3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.ph3 div{background:#eef4ff;border-radius:8px;padding:6px 0}.ph3 b{display:block;font-size:22px}.ph3 span{font-size:11px;color:#555}
+.phone .sendb{display:block;width:100%;margin-top:8px;padding:10px;border-radius:10px;text-align:center;font-weight:bold;font-size:14px;background:#e5e7eb;color:#555}
+.phone .sendb.go{background:#1a73e8;color:#fff}.phone .sendb.ok{background:#16a34a;color:#fff}.phone .sendb.sv{background:#f59e0b;color:#fff}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pick button{padding:6px 10px;font-size:13px}
+.cc{cursor:pointer}.cc.sel{border-color:#1a73e8;box-shadow:0 0 0 2px #bfdbfe}
 h1{font-size:22px;margin:6px 0}
 .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .banner{background:#fff7e0;border:1px solid #f0c36d;border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
@@ -31,14 +46,17 @@ a{color:#1a73e8}
 </style></head><body>
 <div class="wrap">
 <h1>Live counting demo</h1>
-<div class="banner"><b>This is only a simulation.</b> Eight pretend counters come in through the Faith door, walk the aisles to their clusters and count them, just as real counters do. Nothing is sent or saved, and your real counts are not touched. Watch the people move and the clusters change colour as the numbers arrive.</div>
+<div class="banner"><b>This is only a simulation.</b> Eight pretend counters come in through the Faith door, walk the aisles to their clusters and count them, just as real counters do. Nothing is sent or saved, and your real counts are not touched. Watch the people move and the clusters change colour as the numbers arrive. Try the three situations below, and tap any counter to see their phone.</div>
 
 <div class="card">
   <div class="bar">
     <button class="primary" id="bPlay">Pause</button>
     <button id="bRestart">Start again</button>
     <button id="s1" class="on">Normal</button><button id="s2">Fast</button><button id="s4">Very fast</button>
+    <button id="bReplay">Replay same run</button>
   </div>
+  <div class="bar scn" style="margin-top:8px"><b style="align-self:center;font-size:14px">Situation:</b><button id="sc0" class="on">Normal Sunday</button><button id="sc1">Weak network</button><button id="sc2">Mistakes and recounts</button></div>
+  <div class="small" id="scd" style="margin-top:6px"></div>
   <div class="small" id="clock" style="margin-top:6px"></div>
 </div>
 
@@ -49,6 +67,8 @@ a{color:#1a73e8}
   <div class="small" style="margin-top:8px"><b id="done">0</b> of <b id="all">0</b> clusters received. <span id="wait"></span></div>
 </div>
 
+<div class="grid"><div>
+<div class="cap"><small>Now happening</small><span id="capt">Counting is about to begin.</span></div>
 <div class="card">
   <div id="mapBox"><canvas id="map"></canvas></div>
   <div class="bar" style="margin-top:8px">
@@ -61,9 +81,26 @@ a{color:#1a73e8}
   <div class="small" id="pick" style="margin-top:6px">Tap a block to see what happened there.</div>
 </div>
 
+</div>
+<div>
+<div class="card sup"><b>Supervisor's screen</b> <span class="small">(what the supervisor sees)</span>
+  <div style="margin:8px 0 4px"><div class="pg" style="height:12px"><i id="sbar" style="background:#16a34a"></i></div></div>
+  <div class="small" id="stxt"></div>
+  <div id="areas" style="margin-top:6px"></div>
+  <div id="flags"></div>
+</div>
+<div class="card"><b>A counter's phone</b> <span class="small">(tap a counter to switch)</span>
+  <div class="pick" id="pk"></div>
+  <div class="phone"><div class="net"><span id="phn"></span><span id="phs"></span></div><h4 id="pht"></h4>
+    <div class="ph3"><div><b id="p1">0</b><span>Men</span></div><div><b id="p2">0</b><span>Women</span></div><div><b id="p3">0</b><span>Children</span></div></div>
+    <div class="pg" style="margin-top:8px"><i id="ppg"></i></div><div class="sendb" id="psb"></div></div>
+</div>
+</div>
+</div>
+
 <div class="card"><b>The counters</b><div class="cn" id="cn" style="margin-top:8px"></div></div>
 <div class="card"><b>What is happening</b><div id="feed"></div></div>
-<div class="card small"><a href="practice.html">Practise counting rows</a> &middot; <a href="index.html">Back to the app</a></div>
+<div class="card small"><a href="trainer.html"><b>Try counting in the hall yourself</b></a> &middot; <a href="practice.html">Practise counting rows</a> &middot; <a href="index.html">Back to the app</a></div>
 </div>
 <script src="config.js"></script>
 <script src="gs-shim.js"></script>
@@ -83,26 +120,36 @@ a{color:#1a73e8}
   var COL = { wait: '#e2e8f0', count: '#fde68a', queued: '#fed7aa', done: '#bbf7d0', redo: '#fecaca' };
   var blocks = HallView.blocks.map(function (b) { return { name: b.name, total: b.total }; });
   var st, speed = 1, playing = true, view, last;
-  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  var seed = 1, SCN = 0, sel = 0;
+  var SCNS = [
+    { sig: 0.14, d: [14, 22], redo: 0.08, t: 'A normal Sunday: most numbers arrive at once, and now and then a phone loses signal or a counter recounts.' },
+    { sig: 0.6, d: [26, 46], redo: 0.08, t: 'Weak network: many phones cannot send. The numbers wait safely on the phone and arrive later. Nothing is lost.' },
+    { sig: 0.1, d: [14, 22], redo: 0.5, t: 'Mistakes: counters often notice the rows do not add up, so they count again before sending. The supervisor sees only the checked number.' }
+  ];
+  function rand() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  var seed0 = 1;
+  function rnd(a, b) { return a + Math.floor(rand() * (b - a + 1)); }
   function isHC(n) { return /^(Honour|Choir)/.test(n || ''); }
-  function reset() {
+  function reset(fresh) {
+    if (fresh) seed0 = (Date.now() ^ 0x5bd1e995) >>> 0; seed = seed0;
     st = { t: 0, clusters: {}, counters: [], M: 0, W: 0, C: 0, received: 0, queuedN: 0 };
     blocks.forEach(function (b) {
-      var seats = b.total || rnd(14, 26), n = Math.round(seats * (0.62 + Math.random() * 0.36));
-      var c = Math.round(n * (0.1 + Math.random() * 0.08)), m = Math.round((n - c) * (0.36 + Math.random() * 0.06));
+      var seats = b.total || rnd(14, 26), n = Math.round(seats * (0.62 + rand() * 0.36));
+      var c = Math.round(n * (0.1 + rand() * 0.08)), m = Math.round((n - c) * (0.36 + rand() * 0.06));
       st.clusters[b.name] = { name: b.name, M: m, W: n - c - m, C: c, state: 'wait', by: '', pct: 0 };
     });
     st.counters = PEOPLE.map(function (p, i) {
       return { id: i, name: p[0], color: p[1], todo: p[2].filter(function (n) { return st.clusters[n]; }), cur: null, prev: null, phase: 'start', t: -i * 1.3, dur: 0,
-        x: 66 + i * 4, y: 224, path: null, pi: 0, queue: [], redone: false, up: false };
+        x: 66 + i * 4, y: 224, path: null, pi: 0, queue: [], redone: false, up: false, last: null };
     });
     document.getElementById('all').textContent = blocks.length;
     document.getElementById('feed').innerHTML = '';
-    render(); log('Counting begins. The counters come in through the Faith door.', '');
+    sel = Math.min(sel, st.counters.length - 1); render(); log('Counting begins. The counters come in through the Faith door.', '');
   }
   function log(t, cls) {
     var f = document.getElementById('feed'), d = document.createElement('div'); if (cls) d.className = cls;
     var m = Math.floor(st.t / 60), s = Math.floor(Math.max(0, st.t) % 60); d.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s + '  ' + t;
+    var ct = document.getElementById('capt'); if (ct) ct.textContent = t;
     f.insertBefore(d, f.firstChild); while (f.childNodes.length > 10) f.removeChild(f.lastChild);
   }
   function goTo(c, tx, ty, names) {
@@ -120,7 +167,7 @@ a{color:#1a73e8}
     st.t += dt * speed;
     st.counters.forEach(function (c) {
       // numbers waiting on the phone are sent when the signal returns
-      c.queue = c.queue.filter(function (q) { q.left -= dt * speed; if (q.left <= 0) { receive(q.name); log('Signal is back. ' + c.name + '\'s ' + q.name + ' numbers were sent.', 'ok'); return false; } return true; });
+      c.queue = c.queue.filter(function (q) { q.left -= dt * speed; if (q.left <= 0) { receive(q.name); if (c.last && c.last.name === q.name) c.last.q = 0; log('Signal is back. ' + c.name + '\'s ' + q.name + ' numbers were sent.', 'ok'); return false; } return true; });
       if (c.phase === 'start') { c.t += dt * speed; if (c.t >= 0) c.phase = 'idle'; return; }
       if (c.phase === 'idle') {
         if (!c.todo.length) { c.phase = 'leave'; c.cur = null; var ex = 66 + c.id * 4; goTo(c, ex, 224, []); return; }
@@ -131,7 +178,7 @@ a{color:#1a73e8}
       if (c.phase === 'count') {
         c.t += dt * speed; var cl2 = st.clusters[c.cur]; cl2.pct = Math.min(100, Math.round(c.t / c.dur * 100));
         if (c.t >= c.dur) {
-          if (!c.redone && Math.random() < 0.08) { c.redone = true; cl2.state = 'redo'; c.phase = 'redo'; c.t = 0; c.dur = rnd(4, 6); log(c.name + ' is not sure of the count in ' + c.cur + ' and counts the rows again.', 'chk'); return; }
+          if (!c.redone && rand() < SCNS[SCN].redo) { c.redone = true; cl2.state = 'redo'; c.phase = 'redo'; c.t = 0; c.dur = rnd(4, 6); var tt = cl2.M + cl2.W + cl2.C, wr = tt + (rand() < 0.5 ? -1 : 1) * rnd(2, 5); log(c.name + ' first got ' + wr + ' in ' + c.cur + ', but the rows do not add up. ' + c.name + ' counts them again before sending.', 'chk'); return; }
           submit(c);
         }
         return;
@@ -142,10 +189,10 @@ a{color:#1a73e8}
   }
   function submit(c) {
     var cl = st.clusters[c.cur]; c.redone = false; cl.pct = 100; c.up = false;
-    if (Math.random() < 0.14) {
-      cl.state = 'queued'; c.queue.push({ name: c.cur, left: rnd(14, 22) }); st.queuedN++;
+    if (rand() < SCNS[SCN].sig) {
+      cl.state = 'queued'; c.last = { name: c.cur, total: cl.M + cl.W + cl.C, q: 1 }; c.queue.push({ name: c.cur, left: rnd(SCNS[SCN].d[0], SCNS[SCN].d[1]) }); st.queuedN++;
       log(c.name + ' counted ' + c.cur + ' but has no signal. The numbers are saved on the phone, and ' + c.name + ' walks on to the next cluster.', 'off');
-    } else { receive(c.cur); log(c.name + ' sent ' + c.cur + ': ' + (cl.M + cl.W + cl.C) + ' people (' + cl.M + ' men, ' + cl.W + ' women, ' + cl.C + ' children).', 'ok'); }
+    } else { c.last = { name: c.cur, total: cl.M + cl.W + cl.C, q: 0 }; receive(c.cur); log(c.name + ' sent ' + c.cur + ': ' + (cl.M + cl.W + cl.C) + ' people (' + cl.M + ' men, ' + cl.W + ' women, ' + cl.C + ' children).', 'ok'); }
     c.phase = 'idle';
   }
   function receive(name) {
@@ -175,14 +222,43 @@ a{color:#1a73e8}
     document.getElementById('wait').textContent = st.queuedN ? st.queuedN + ' counted on a phone but not sent yet (no signal).' : '';
     var m = Math.floor(st.t / 60), s = Math.floor(Math.max(0, st.t) % 60);
     document.getElementById('clock').textContent = 'Time since counting began: ' + m + ':' + (s < 10 ? '0' : '') + s + (st.received === Object.keys(st.clusters).length ? '  (all clusters received)' : '');
-    document.getElementById('cn').innerHTML = st.counters.map(function (c) {
+    setH('cn', st.counters.map(function (c) {
       var cl = c.cur && st.clusters[c.cur], t = c.phase === 'walk' ? 'Walking to ' + c.cur : c.phase === 'count' ? 'Counting ' + c.cur : c.phase === 'redo' ? 'Counting ' + c.cur + ' again' : c.phase === 'leave' ? 'Going back to the door' : c.phase === 'finished' ? 'Finished' : 'Getting ready';
       if (c.queue.length) t += ' (' + c.queue.length + ' waiting to send)';
       var pct = c.phase === 'count' ? cl.pct : (c.phase === 'finished' ? 100 : 0);
       return '<div class="cc"><div class="nm"><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + c.color + ';margin-right:6px"></i>' + c.name + ' <span class="small">' + (c.todo.length + (c.cur && c.phase !== 'idle' ? 1 : 0)) + ' to go</span></div><div class="st">' + t + '</div><div class="pg"><i style="width:' + pct + '%;background:' + c.color + '"></i></div></div>';
-    }).join('');
-    if (view) view.refresh();
+    }).join(''));
+    side(); if (view) view.refresh();
   }
+  function setH(id, h) { var e = document.getElementById(id); if (e._h !== h) { e._h = h; e.innerHTML = h; } }
+  function side() {
+    var tot = Object.keys(st.clusters).length, ar = {}, k, flags = '';
+    Object.keys(st.clusters).forEach(function (n) { var a = n.split(' ')[0], cl = st.clusters[n]; ar[a] = ar[a] || { n: 0, d: 0 }; ar[a].n++; if (cl.state === 'done') ar[a].d++; });
+    document.getElementById('sbar').style.width = Math.round(st.received / tot * 100) + '%';
+    document.getElementById('stxt').textContent = st.received + ' of ' + tot + ' clusters received. Total so far: ' + (st.M + st.W + st.C) + ' people.';
+    setH('areas', Object.keys(ar).map(function (a) { var o = ar[a]; return '<div class="ar"><b>' + a + '</b><div class="pg"><i style="width:' + Math.round(o.d / o.n * 100) + '%;background:#16a34a"></i></div><span>' + o.d + '/' + o.n + '</span></div>'; }).join(''));
+    var q = [], rd = [], idle = [];
+    Object.keys(st.clusters).forEach(function (n) { var cl = st.clusters[n]; if (cl.state === 'queued') q.push(n + ' (' + cl.by + ')'); if (cl.state === 'redo') rd.push(n + ' (' + cl.by + ')'); });
+    st.counters.forEach(function (c) { if (c.phase === 'finished') idle.push(c.name); });
+    if (q.length) flags += '<div class="flag o"><b>Waiting for signal:</b> ' + q.join(', ') + '. Counted, but not received yet.</div>';
+    if (rd.length) flags += '<div class="flag r"><b>Being rechecked:</b> ' + rd.join(', ') + '.</div>';
+    if (idle.length) flags += '<div class="flag g"><b>Finished:</b> ' + idle.join(', ') + '.</div>';
+    setH('flags', flags || '<div class="flag g">Nothing needs attention.</div>');
+    // counter's phone
+    var c = st.counters[sel], cl = c.cur && st.clusters[c.cur], counting = c.phase === 'count' || c.phase === 'redo', fin = cl ? cl.M + cl.W + cl.C : 0, f = counting ? cl.pct / 100 : 1;
+    var m = 0, w = 0, ch = 0, title, btn, cls = 'sendb';
+    if (counting) { m = Math.floor(cl.M * f); w = Math.floor(cl.W * f); ch = Math.floor(cl.C * f); title = 'Counting ' + c.cur + (c.phase === 'redo' ? ' (again)' : ''); btn = 'Keep counting…'; }
+    else if (c.last) { var L = st.clusters[c.last.name]; m = L.M; w = L.W; ch = L.C; title = (c.phase === 'walk' ? 'Walking to ' + c.cur : c.phase === 'finished' ? 'All clusters done' : 'Last: ' + c.last.name); if (c.last.q) { btn = 'Saved on phone. Will send'; cls += ' sv'; } else { btn = 'Sent ✓'; cls += ' ok'; } }
+    else { title = c.phase === 'walk' ? 'Walking to ' + c.cur : 'Getting ready'; btn = 'Nothing to send yet'; }
+    var off = c.queue.length > 0;
+    document.getElementById('phn').textContent = c.name; var ps = document.getElementById('phs'); ps.textContent = off ? '● No signal' : '● Online'; ps.style.color = off ? '#b91c1c' : '#15803d';
+    document.getElementById('pht').textContent = title; document.getElementById('p1').textContent = m; document.getElementById('p2').textContent = w; document.getElementById('p3').textContent = ch;
+    var pg = document.getElementById('ppg'); pg.style.width = (counting ? cl.pct : 0) + '%'; pg.style.background = c.color;
+    var sb = document.getElementById('psb'); sb.textContent = btn; sb.className = cls;
+    setH('pk', st.counters.map(function (x, i) { return '<button data-i="' + i + '"' + (i === sel ? ' class="on"' : '') + '>' + x.name + '</button>'; }).join(''));
+    var cs = document.querySelectorAll('#cn .cc'); for (var z = 0; z < cs.length; z++) cs[z].className = 'cc' + (z === sel ? ' sel' : '');
+  }
+  function setScn(i) { SCN = i; for (var z = 0; z < 3; z++) document.getElementById('sc' + z).className = z === i ? 'on' : ''; document.getElementById('scd').textContent = SCNS[i].t; reset(true); playing = true; document.getElementById('bPlay').textContent = 'Pause'; }
   function tick(now) {
     var dt = Math.min(0.25, (now - (last || now)) / 1000); last = now;
     if (playing) { step(dt); render(); }
@@ -190,7 +266,7 @@ a{color:#1a73e8}
   }
   function setSpeed(k) { speed = k; ['s1', 's2', 's4'].forEach(function (id) { document.getElementById(id).className = id === 's' + k ? 'on' : ''; }); }
   function init() {
-    reset();
+    reset(true);
     view = HallView.create(document.getElementById('map'), { info: info, crowd: crowd, onPick: function (n) {
       var cl = st.clusters[n]; if (!cl) return;
       document.getElementById('pick').textContent = n + ': ' + (cl.state === 'wait' ? 'waiting to be counted.' : cl.state === 'done' ? cl.by + ' counted ' + (cl.M + cl.W + cl.C) + ' people (' + cl.M + ' men, ' + cl.W + ' women, ' + cl.C + ' children).' : cl.state === 'queued' ? cl.by + ' has counted it but has no signal yet.' : cl.by + ' is counting it now (' + cl.pct + '%).');
@@ -198,7 +274,12 @@ a{color:#1a73e8}
     view.start();
     if (window.innerHeight > window.innerWidth) { view.view('top'); document.getElementById('vT').className = 'on'; document.getElementById('vA').className = ''; }
     document.getElementById('bPlay').onclick = function () { playing = !playing; this.textContent = playing ? 'Pause' : 'Continue'; };
-    document.getElementById('bRestart').onclick = function () { reset(); playing = true; document.getElementById('bPlay').textContent = 'Pause'; };
+    document.getElementById('bReplay').onclick = function () { reset(false); playing = true; document.getElementById('bPlay').textContent = 'Pause'; };
+    document.getElementById('sc0').onclick = function () { setScn(0); }; document.getElementById('sc1').onclick = function () { setScn(1); }; document.getElementById('sc2').onclick = function () { setScn(2); };
+    document.getElementById('cn').onpointerdown = function (e) { var el = e.target; while (el && el !== this && !(el.className || '').toString().match(/\bcc\b/)) el = el.parentNode; if (el && el !== this) { sel = [].indexOf.call(this.children, el); side(); } };
+    document.getElementById('pk').onpointerdown = function (e) { var i = e.target.getAttribute && e.target.getAttribute('data-i'); if (i !== null && i !== undefined) { sel = +i; side(); } };
+    document.getElementById('scd').textContent = SCNS[0].t;
+    document.getElementById('bRestart').onclick = function () { reset(true); playing = true; document.getElementById('bPlay').textContent = 'Pause'; };
     document.getElementById('s1').onclick = function () { setSpeed(1); }; document.getElementById('s2').onclick = function () { setSpeed(2); }; document.getElementById('s4').onclick = function () { setSpeed(4); };
     document.getElementById('vA').onclick = function () { view.view('angle'); this.className = 'on'; document.getElementById('vT').className = ''; };
     document.getElementById('vT').onclick = function () { view.view('top'); this.className = 'on'; document.getElementById('vA').className = ''; };
@@ -207,6 +288,6 @@ a{color:#1a73e8}
     requestAnimationFrame(tick);
   }
   init();
-  window._demo = { get st() { return st; }, setSpeed: setSpeed };
+  window._demo = { get st() { return st; }, setSpeed: setSpeed, setScn: setScn, get seed0() { return seed0; } };
 })();
 </script></body></html>

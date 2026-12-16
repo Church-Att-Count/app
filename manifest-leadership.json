@@ -20,5 +20,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "description": "Offline-first attendance counting for Living Faith Church Owerri. Count by cluster on your phone, even without signal. Supervisors see live totals."
 }
