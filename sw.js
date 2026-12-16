@@ -2,8 +2,8 @@
  * Pages and files are served from the phone first and refreshed quietly in the background,
  * so an updated page reaches the phone the next time it is opened with a signal.
  * Change VERSION (att-v1 -> att-v2) only if you ever need to force a full clean reload. */
-var VERSION = 'att-v31';
-var CORE = ['./', 'index.html', 'supervisor.html', 'desk.html', 'leadership.html', 'check.html', 'poster.html', 'practice.html', 'qr.js', 'hall3d.js', 'gs-shim.js', 'config.js',
+var VERSION = 'att-v32';
+var CORE = ['./', 'index.html', 'supervisor.html', 'desk.html', 'leadership.html', 'check.html', 'poster.html', 'practice.html', 'demo.html', 'qr.js', 'hall3d.js', 'gs-shim.js', 'config.js',
   'manifest.json', 'manifest-supervisor.json', 'manifest-desk.json', 'manifest-leadership.json', 'manifest-guide.json', 'guide.html', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 // The supervisor's PDF button needs these two libraries; they are kept on the phone too.
 var CDN = [

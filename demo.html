@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live counting demo</title><meta name="theme-color" content="#1a73e8">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;color:#111}
+.wrap{max-width:720px;margin:0 auto;padding:12px}
+h1{font-size:22px;margin:6px 0}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.banner{background:#fff7e0;border:1px solid #f0c36d;border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+button{padding:12px 14px;border:0;border-radius:10px;font-size:15px;font-weight:bold;background:#e5e7eb;color:#111}
+button.primary{background:#1a73e8;color:#fff}
+button.on{background:#1a73e8;color:#fff}
+#mapBox{position:relative;height:66vh;min-height:360px;border-radius:12px;overflow:hidden;background:#e8edf4}
+#map{width:100%;height:100%;display:block;touch-action:none}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}
+.tot{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.tot div{background:#eef4ff;border-radius:10px;padding:8px 2px}.tot b{display:block;font-size:22px}.tot span{font-size:12px;color:#555}
+.cn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:520px){.cn{grid-template-columns:1fr}}
+.cc{border:1px solid #e5e7eb;border-radius:10px;padding:8px}
+.cc .nm{font-weight:bold}.cc .st{font-size:13px;color:#444;min-height:34px}
+.pg{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:4px}.pg i{display:block;height:100%;background:#1a73e8;width:0}
+#feed div{padding:6px 0;border-bottom:1px solid #eee;font-size:14px}
+#feed .off{color:#b45309}#feed .ok{color:#137333}#feed .chk{color:#b3261e}
+.small{font-size:13px;color:#555}
+a{color:#1a73e8}
+</style></head><body>
+<div class="wrap">
+<h1>Live counting demo</h1>
+<div class="banner"><b>This is only a simulation.</b> Pretend counters are counting the hall right now. Nothing is sent or saved, and your real counts are not touched. Watch how clusters change colour as the numbers arrive.</div>
+
+<div class="card">
+  <div class="bar">
+    <button class="primary" id="bPlay">Pause</button>
+    <button id="bRestart">Start again</button>
+    <button id="s1" class="on">Normal</button><button id="s2">Fast</button><button id="s4">Very fast</button>
+  </div>
+  <div class="small" id="clock" style="margin-top:6px"></div>
+</div>
+
+<div class="card">
+  <div class="tot">
+    <div><b id="tM">0</b><span>Men</span></div><div><b id="tW">0</b><span>Women</span></div><div><b id="tC">0</b><span>Children</span></div><div><b id="tT">0</b><span>Supervisor sees</span></div>
+  </div>
+  <div class="small" style="margin-top:8px"><b id="done">0</b> of <b id="all">0</b> clusters received. <span id="wait"></span></div>
+</div>
+
+<div class="card">
+  <div id="mapBox"><canvas id="map"></canvas></div>
+  <div class="bar" style="margin-top:8px">
+    <button id="vA" class="on">Angle</button><button id="vT">Top</button><button id="vL">&#8634;</button><button id="vR">&#8635;</button><button id="vI">+</button><button id="vO">&minus;</button>
+  </div>
+  <div class="legend">
+    <span><i style="background:#e2e8f0"></i>Waiting</span><span><i style="background:#fde68a"></i>Being counted</span>
+    <span><i style="background:#fed7aa"></i>Counted, no signal</span><span><i style="background:#bbf7d0"></i>Received</span><span><i style="background:#fecaca"></i>Recounting</span>
+  </div>
+  <div class="small" id="pick" style="margin-top:6px">Tap a block to see what happened there.</div>
+</div>
+
+<div class="card"><b>The counters</b><div class="cn" id="cn" style="margin-top:8px"></div></div>
+<div class="card"><b>What is happening</b><div id="feed"></div></div>
+<div class="card small"><a href="practice.html">Practise counting rows</a> &middot; <a href="index.html">Back to the app</a></div>
+</div>
+<script src="config.js"></script>
+<script src="gs-shim.js"></script>
+<script src="hall3d.js"></script>
+<script>
+(function () {
+  var NAMES = ['Ada', 'Emeka', 'Ngozi', 'Chidi', 'Funke', 'Ibrahim'];
+  var COL = { wait: '#e2e8f0', count: '#fde68a', queued: '#fed7aa', done: '#bbf7d0', redo: '#fecaca' };
+  var blocks = HallView.blocks.map(function (b) { return { name: b.name, total: b.total }; });
+  var st, speed = 1, playing = true, view, timer, last;
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function reset() {
+    st = { t: 0, clusters: {}, counters: [], feed: [], M: 0, W: 0, C: 0, received: 0, queuedN: 0 };
+    var list = blocks.slice();
+    list.forEach(function (b) {
+      var seats = b.total || rnd(14, 26), fill = 0.62 + Math.random() * 0.36, n = Math.round(seats * fill);
+      var c = Math.round(n * (0.1 + Math.random() * 0.08)), m = Math.round((n - c) * (0.36 + Math.random() * 0.06)), w = n - c - m;
+      st.clusters[b.name] = { name: b.name, M: m, W: w, C: c, state: 'wait', by: '', pct: 0 };
+    });
+    // each counter gets a run of neighbouring clusters from the plan order
+    var order = list.map(function (b) { return b.name; }), per = Math.ceil(order.length / NAMES.length);
+    st.counters = NAMES.map(function (n, i) { return { name: n, todo: order.slice(i * per, (i + 1) * per), cur: null, phase: 'idle', t: 0, dur: 0, off: false }; });
+    document.getElementById('all').textContent = order.length;
+    document.getElementById('feed').innerHTML = '';
+    render(); log('Counting begins. Counters are walking to their clusters.', '');
+  }
+  function log(t, cls) {
+    var f = document.getElementById('feed'), d = document.createElement('div'); if (cls) d.className = cls;
+    var m = Math.floor(st.t / 60), s = Math.floor(st.t % 60); d.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s + '  ' + t;
+    f.insertBefore(d, f.firstChild); while (f.childNodes.length > 10) f.removeChild(f.lastChild);
+  }
+  function step(dt) {
+    st.t += dt;
+    st.counters.forEach(function (c) {
+      c.t += dt;
+      if (c.phase === 'idle') {
+        if (!c.todo.length) { c.phase = 'finished'; log(c.name + ' has finished all clusters. Well done!', 'ok'); return; }
+        c.cur = c.todo.shift(); c.phase = 'walk'; c.t = 0; c.dur = rnd(2, 4);
+      } else if (c.phase === 'walk') {
+        if (c.t >= c.dur) { c.phase = 'count'; c.t = 0; c.dur = rnd(7, 12); st.clusters[c.cur].state = 'count'; st.clusters[c.cur].by = c.name; log(c.name + ' starts counting ' + c.cur + '.', ''); }
+      } else if (c.phase === 'count') {
+        var cl = st.clusters[c.cur]; cl.pct = Math.min(100, Math.round(c.t / c.dur * 100));
+        if (c.t >= c.dur) {
+          if (!c.redone && Math.random() < 0.08) { c.redone = true; cl.state = 'redo'; c.phase = 'redo'; c.t = 0; c.dur = rnd(4, 6); log(c.name + ' is not sure of the count in ' + c.cur + ' and counts the rows again.', 'chk'); return; }
+          submit(c);
+        }
+      } else if (c.phase === 'redo') {
+        if (c.t >= c.dur) { st.clusters[c.cur].state = 'count'; submit(c); }
+      } else if (c.phase === 'sync') {
+        if (c.t >= c.dur) { receive(c.cur); log('Signal is back. ' + c.name + '\'s ' + c.cur + ' numbers were sent.', 'ok'); c.phase = 'idle'; c.cur = null; }
+      }
+    });
+  }
+  function submit(c) {
+    var cl = st.clusters[c.cur]; c.redone = false; cl.pct = 100;
+    if (Math.random() < 0.14) {
+      cl.state = 'queued'; c.phase = 'sync'; c.t = 0; c.dur = rnd(6, 10); st.queuedN++;
+      log(c.name + ' counted ' + c.cur + ' but has no signal. The numbers are saved on the phone and will be sent later.', 'off');
+    } else { receive(c.cur); log(c.name + ' sent ' + c.cur + ': ' + (cl.M + cl.W + cl.C) + ' people (' + cl.M + ' men, ' + cl.W + ' women, ' + cl.C + ' children).', 'ok'); c.phase = 'idle'; c.cur = null; }
+  }
+  function receive(name) {
+    var cl = st.clusters[name]; if (cl.state === 'queued') st.queuedN--;
+    cl.state = 'done'; cl.pct = 100; st.M += cl.M; st.W += cl.W; st.C += cl.C; st.received++;
+  }
+  function info(n) {
+    var cl = st.clusters[n]; if (!cl) return { color: COL.wait };
+    var o = { color: COL[cl.state] || COL.wait, chair: '#64748b' };
+    if (cl.state === 'count' || cl.state === 'redo') { o.glow = true; o.sub = cl.by + ' ' + cl.pct + '%'; }
+    else if (cl.state === 'queued') o.sub = 'no signal';
+    else if (cl.state === 'done') o.sub = String(cl.M + cl.W + cl.C);
+    return o;
+  }
+  function render() {
+    document.getElementById('tM').textContent = st.M; document.getElementById('tW').textContent = st.W; document.getElementById('tC').textContent = st.C; document.getElementById('tT').textContent = st.M + st.W + st.C;
+    document.getElementById('done').textContent = st.received;
+    document.getElementById('wait').textContent = st.queuedN ? st.queuedN + ' counted on a phone but not sent yet (no signal).' : '';
+    var m = Math.floor(st.t / 60), s = Math.floor(st.t % 60);
+    document.getElementById('clock').textContent = 'Time since counting began: ' + m + ':' + (s < 10 ? '0' : '') + s + (st.received === Object.keys(st.clusters).length ? '  (all clusters received)' : '');
+    document.getElementById('cn').innerHTML = st.counters.map(function (c) {
+      var t = c.phase === 'walk' ? 'Walking to ' + c.cur : c.phase === 'count' ? 'Counting ' + c.cur : c.phase === 'redo' ? 'Counting ' + c.cur + ' again' : c.phase === 'sync' ? c.cur + ': no signal, waiting' : c.phase === 'finished' ? 'Finished' : 'Getting ready';
+      var pct = c.phase === 'count' ? st.clusters[c.cur].pct : (c.phase === 'sync' || c.phase === 'finished' ? 100 : 0);
+      return '<div class="cc"><div class="nm">' + c.name + '</div><div class="st">' + t + '</div><div class="pg"><i style="width:' + pct + '%"></i></div></div>';
+    }).join('');
+    if (view) view.refresh();
+  }
+  function tick(now) {
+    var dt = Math.min(0.25, (now - (last || now)) / 1000); last = now;
+    if (playing) { step(dt * speed); render(); }
+    timer = requestAnimationFrame(tick);
+  }
+  function setSpeed(k) { speed = k; ['s1', 's2', 's4'].forEach(function (id) { document.getElementById(id).className = id === 's' + k ? 'on' : ''; }); }
+  function init() {
+    reset();
+    var canvas = document.getElementById('map');
+    view = HallView.create(canvas, { info: info, onPick: function (n) {
+      var cl = st.clusters[n]; if (!cl) return;
+      var txt = n + ': ' + (cl.state === 'wait' ? 'waiting to be counted.' : cl.state === 'done' ? cl.by + ' counted ' + (cl.M + cl.W + cl.C) + ' people (' + cl.M + ' men, ' + cl.W + ' women, ' + cl.C + ' children).' : cl.state === 'queued' ? cl.by + ' has counted it but has no signal yet.' : cl.by + ' is counting it now (' + cl.pct + '%).');
+      document.getElementById('pick').textContent = txt;
+    } });
+    view.start();
+    if (window.innerHeight > window.innerWidth) { view.view('top'); document.getElementById('vT').className = 'on'; document.getElementById('vA').className = ''; }
+    document.getElementById('bPlay').onclick = function () { playing = !playing; this.textContent = playing ? 'Pause' : 'Continue'; };
+    document.getElementById('bRestart').onclick = function () { reset(); playing = true; document.getElementById('bPlay').textContent = 'Pause'; };
+    document.getElementById('s1').onclick = function () { setSpeed(1); }; document.getElementById('s2').onclick = function () { setSpeed(2); }; document.getElementById('s4').onclick = function () { setSpeed(4); };
+    document.getElementById('vA').onclick = function () { view.view('angle'); this.className = 'on'; document.getElementById('vT').className = ''; };
+    document.getElementById('vT').onclick = function () { view.view('top'); this.className = 'on'; document.getElementById('vA').className = ''; };
+    document.getElementById('vL').onclick = function () { view.turn(-30); }; document.getElementById('vR').onclick = function () { view.turn(30); };
+    document.getElementById('vI').onclick = function () { view.zoomBy(1.3); }; document.getElementById('vO').onclick = function () { view.zoomBy(0.77); };
+    timer = requestAnimationFrame(tick);
+  }
+  init();
+  window._demo = { get st() { return st; }, setSpeed: setSpeed };
+})();
+</script></body></html>

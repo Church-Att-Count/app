@@ -191,9 +191,9 @@
   window.attLook = applyLook;
 
   // ---------- version tag, help links and the first-time tour ----------
-  window.ATT_VERSION = '31';
+  window.ATT_VERSION = '32';
   var isLead = /leadership/i.test(location.pathname);
-  var kind = isDesk ? 'desk' : isLead ? 'leadership' : isSup ? 'supervisor' : (/(check|poster|guide)/i.test(location.pathname) ? '' : 'counter');
+  var kind = isDesk ? 'desk' : isLead ? 'leadership' : isSup ? 'supervisor' : (/(check|poster|guide|practice|demo)/i.test(location.pathname) ? '' : 'counter');
   var TOURS = {
     counter: [
       ['Welcome', 'This app counts people in the service. You can keep counting with no signal: your numbers stay on the phone and send by themselves later.'],
@@ -298,9 +298,10 @@
       link('Help', function () { location.href = 'guide.html'; });
       if (TOURS[kind]) link('Show tour', function () { showTour(true); });
       if (kind === 'counter') link('Practice', function () { location.href = 'practice.html'; });
+      if (kind === 'counter' || kind === 'supervisor' || kind === 'leadership') link('Live demo', function () { location.href = 'demo.html'; });
       link('Report a problem', reportBox);
     }
-    if (kind || /(check|guide|practice)/i.test(location.pathname)) {
+    if (kind || /(check|guide|practice|demo)/i.test(location.pathname)) {
       var tl = ['auto', 'light', 'dark'], tn = { auto: 'Look: auto', light: 'Look: light', dark: 'Look: dark' };
       var sz = ['0', '1', '2'], sn = { '0': 'Text: normal', '1': 'Text: large', '2': 'Text: largest' };
       var a1 = document.createElement('a'); a1.href = '#'; a1.style.color = '#1a73e8';
