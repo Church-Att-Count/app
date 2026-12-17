@@ -191,7 +191,7 @@
   window.attLook = applyLook;
 
   // ---------- version tag, help links and the first-time tour ----------
-  window.ATT_VERSION = '35';
+  window.ATT_VERSION = '36';
   var isLead = /leadership/i.test(location.pathname);
   var kind = isDesk ? 'desk' : isLead ? 'leadership' : isSup ? 'supervisor' : (/(check|poster|guide|practice|demo|trainer)/i.test(location.pathname) ? '' : 'counter');
   var TOURS = {
@@ -287,7 +287,7 @@
     var v = document.createElement('div');
     v.id = 'verTag';
     v.style.cssText = 'text-align:center;font:12px sans-serif;color:#888;padding:14px 0 86px';
-    var ad = document.createElement('div'); ad.style.cssText = 'margin-bottom:6px;color:#666'; ad.textContent = 'Winners Chapel, Port Harcourt Road, Owerri · #1 Winners Ring Road, behind Owerri Hotel Plaza/NDDC Office, off Port Harcourt Road, Owerri, Imo State'; v.appendChild(ad);
+    var ad = document.createElement('div'); ad.style.cssText = 'margin-bottom:6px;color:#666'; ad.textContent = 'Winners Chapel, Owerri · #1 Winners Ring Road, behind Owerri Hotel Plaza/NDDC Office, off Port Harcourt Road, Owerri, Imo State'; v.appendChild(ad);
     v.appendChild(document.createTextNode('App version ' + window.ATT_VERSION));
     function link(t, fn) {
       v.appendChild(document.createTextNode(' · '));
@@ -322,16 +322,16 @@
     if (!document.body || document.getElementById('brandBar') || /poster/i.test(location.pathname)) return;
     var cs = document.createElement('style');
     cs.textContent = '#brandBar{display:flex;align-items:center;gap:10px;background:#fff;color:#111;border-bottom:3px solid #d91a21;padding:8px 12px;font-family:Arial,Helvetica,sans-serif;position:relative;z-index:5}' +
-      '#brandBar img{width:44px;height:44px;flex:0 0 auto}#brandBar .bn{flex:1;min-width:0;line-height:1.2}#brandBar .bn b{display:block;font-size:16px;letter-spacing:.2px}' +
+      '#brandBar img{width:44px;height:44px;flex:0 0 auto}#brandBar .bn{flex:1 1 auto;min-width:0;line-height:1.2}#brandBar .bbpg{margin:0 !important}#brandBar img{max-width:44px}#brandBar .bn b{display:block;font-size:16px;letter-spacing:.2px}' +
       '#brandBar .bn span{display:block;font-size:12px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '#brandBar button{flex:0 0 auto;border:1px solid #d1d5db;background:#f3f4f6;color:#111;border-radius:8px;padding:8px 10px;font-size:14px;font-weight:bold;min-width:44px}' +
-      '#brandBar .pg{font-size:12px;color:#d91a21;font-weight:bold;white-space:nowrap}' +
+      '#brandBar button{width:auto !important;margin:0 !important;flex:0 0 auto;border:1px solid #d1d5db;background:#f3f4f6;color:#111;border-radius:8px;padding:8px 10px;font-size:14px;font-weight:bold;min-width:44px}' +
+      '#brandBar .bbpg{font-size:12px;color:#d91a21;font-weight:bold;white-space:nowrap}' +
       '@media print{#brandBar{display:none}}';
     document.head.appendChild(cs);
     var labels = { counter: 'Counter', supervisor: 'Supervisor', leadership: 'Leadership', desk: 'Desk' };
     var pg = labels[kind] || (/demo/i.test(location.pathname) ? 'Live demo' : /trainer/i.test(location.pathname) ? 'Practice in hall' : /practice/i.test(location.pathname) ? 'Practice' : /guide/i.test(location.pathname) ? 'Guide' : /check/i.test(location.pathname) ? 'Check phone' : '');
     var b = document.createElement('div'); b.id = 'brandBar';
-    b.innerHTML = '<img src="logo.png" alt="" width="44" height="44"><div class="bn"><b>Winners Chapel</b><span>Port Harcourt Road, Owerri</span></div>' + (pg ? '<div class="pg">' + pg + '</div>' : '') +
+    b.innerHTML = '<img src="logo.png" alt="" width="44" height="44"><div class="bn"><b>Winners Chapel, Owerri</b><span>Imo State</span></div>' + (pg ? '<div class="bbpg">' + pg + '</div>' : '') +
       '<button id="bbDark" aria-label="Dark mode" title="Dark mode"></button><button id="bbSize" aria-label="Text size" title="Text size">A</button>';
     document.body.insertBefore(b, document.body.firstChild);
     var tl = ['auto', 'light', 'dark'], sz = ['0', '1', '2'];
