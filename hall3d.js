@@ -1,4 +1,4 @@
-/* hall3d.js: a turnable 3D view of the Living Faith Church Owerri main auditorium.
+/* hall3d.js: a turnable 3D view of the Winners Chapel Owerri main auditorium.
  * No library: it draws every chair on a canvas. Plan units are the pixels of the seating plan divided by 10.
  * Use: var v = HallView.create(canvas, { info: function (name) { return {...}; }, onPick: function (name) {} });
  *   info(name) -> { color: '#hex' (floor tint), chair: '#hex' (chairs), fill: 0..1 or null, glow: bool, dim: bool, sub: 'text under the name' }

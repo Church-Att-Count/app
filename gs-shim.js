@@ -191,7 +191,7 @@
   window.attLook = applyLook;
 
   // ---------- version tag, help links and the first-time tour ----------
-  window.ATT_VERSION = '34';
+  window.ATT_VERSION = '35';
   var isLead = /leadership/i.test(location.pathname);
   var kind = isDesk ? 'desk' : isLead ? 'leadership' : isSup ? 'supervisor' : (/(check|poster|guide|practice|demo|trainer)/i.test(location.pathname) ? '' : 'counter');
   var TOURS = {
@@ -230,7 +230,7 @@
     function draw() {
       var st = steps[i];
       box.innerHTML = '<div style="font-size:12px;color:#777">Step ' + (i + 1) + ' of ' + steps.length + '</div><div style="font-weight:bold;font-size:20px;margin:4px 0 8px"></div><div style="font-size:16px;line-height:1.4"></div>' +
-        '<div style="display:flex;gap:8px;margin-top:16px"><button id="tSkip" style="flex:1;padding:12px;border:0;border-radius:10px;background:#e5e7eb;font-size:16px">Skip</button><button id="tNext" style="flex:1;padding:12px;border:0;border-radius:10px;background:#1a73e8;color:#fff;font-weight:bold;font-size:16px"></button></div>';
+        '<div style="display:flex;gap:8px;margin-top:16px"><button id="tSkip" style="flex:1;padding:12px;border:0;border-radius:10px;background:#e5e7eb;font-size:16px">Skip</button><button id="tNext" style="flex:1;padding:12px;border:0;border-radius:10px;background:#d91a21;color:#fff;font-weight:bold;font-size:16px"></button></div>';
       box.children[1].textContent = st[0]; box.children[2].textContent = st[1];
       document.getElementById('tNext').textContent = i === steps.length - 1 ? 'Got it' : 'Next';
       document.getElementById('tSkip').onclick = done;
@@ -265,7 +265,7 @@
       '<input id="rpName" placeholder="Your name (optional)" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px;margin-bottom:8px">' +
       '<textarea id="rpMsg" rows="4" placeholder="What happened?" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px"></textarea>' +
       '<div id="rpNote" style="font-size:14px;margin-top:6px;min-height:18px"></div>' +
-      '<div style="display:flex;gap:8px;margin-top:10px"><button id="rpCancel" style="flex:1;padding:12px;border:0;border-radius:10px;background:#e5e7eb;font-size:16px">Cancel</button><button id="rpSend" style="flex:1;padding:12px;border:0;border-radius:10px;background:#1a73e8;color:#fff;font-weight:bold;font-size:16px">Send</button></div>';
+      '<div style="display:flex;gap:8px;margin-top:10px"><button id="rpCancel" style="flex:1;padding:12px;border:0;border-radius:10px;background:#e5e7eb;font-size:16px">Cancel</button><button id="rpSend" style="flex:1;padding:12px;border:0;border-radius:10px;background:#d91a21;color:#fff;font-weight:bold;font-size:16px">Send</button></div>';
     back.appendChild(box); document.body.appendChild(back);
     try { box.querySelector('#rpName').value = localStorage.getItem('att_name') || ''; } catch (e) {}
     box.querySelector('#rpCancel').onclick = function () { back.remove(); };
@@ -287,10 +287,11 @@
     var v = document.createElement('div');
     v.id = 'verTag';
     v.style.cssText = 'text-align:center;font:12px sans-serif;color:#888;padding:14px 0 86px';
+    var ad = document.createElement('div'); ad.style.cssText = 'margin-bottom:6px;color:#666'; ad.textContent = 'Winners Chapel, Port Harcourt Road, Owerri · #1 Winners Ring Road, behind Owerri Hotel Plaza/NDDC Office, off Port Harcourt Road, Owerri, Imo State'; v.appendChild(ad);
     v.appendChild(document.createTextNode('App version ' + window.ATT_VERSION));
     function link(t, fn) {
       v.appendChild(document.createTextNode(' · '));
-      var a = document.createElement('a'); a.href = '#'; a.textContent = t; a.style.color = '#1a73e8';
+      var a = document.createElement('a'); a.href = '#'; a.textContent = t; a.style.color = '#d91a21';
       a.onclick = function (e) { e.preventDefault(); fn(); }; v.appendChild(a);
     }
     if (kind) {
@@ -304,16 +305,47 @@
     if (kind || /(check|guide|practice|demo|trainer)/i.test(location.pathname)) {
       var tl = ['auto', 'light', 'dark'], tn = { auto: 'Look: auto', light: 'Look: light', dark: 'Look: dark' };
       var sz = ['0', '1', '2'], sn = { '0': 'Text: normal', '1': 'Text: large', '2': 'Text: largest' };
-      var a1 = document.createElement('a'); a1.href = '#'; a1.style.color = '#1a73e8';
+      var a1 = document.createElement('a'); a1.id = 'lkTheme'; a1.href = '#'; a1.style.color = '#d91a21';
       a1.textContent = tn[lsGet('att_theme', 'auto')] || tn.auto;
       a1.onclick = function (e) { e.preventDefault(); var c = lsGet('att_theme', 'auto'); var n = tl[(tl.indexOf(c) + 1) % 3]; lsSet('att_theme', n); a1.textContent = tn[n]; applyLook(); };
-      var a2 = document.createElement('a'); a2.href = '#'; a2.style.color = '#1a73e8';
+      var a2 = document.createElement('a'); a2.id = 'lkSize'; a2.href = '#'; a2.style.color = '#d91a21';
       a2.textContent = sn[lsGet('att_size', '0')] || sn['0'];
       a2.onclick = function (e) { e.preventDefault(); var c = lsGet('att_size', '0'); var n = sz[(sz.indexOf(c) + 1) % 3]; lsSet('att_size', n); a2.textContent = sn[n]; applyLook(); };
       var br = document.createElement('div'); br.style.marginTop = '6px';
       br.appendChild(a1); br.appendChild(document.createTextNode(' · ')); br.appendChild(a2); v.appendChild(br);
     }
     document.body.appendChild(v);
+  });
+
+  // ---------- church brand bar (logo, name, dark mode and text size buttons) ----------
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!document.body || document.getElementById('brandBar') || /poster/i.test(location.pathname)) return;
+    var cs = document.createElement('style');
+    cs.textContent = '#brandBar{display:flex;align-items:center;gap:10px;background:#fff;color:#111;border-bottom:3px solid #d91a21;padding:8px 12px;font-family:Arial,Helvetica,sans-serif;position:relative;z-index:5}' +
+      '#brandBar img{width:44px;height:44px;flex:0 0 auto}#brandBar .bn{flex:1;min-width:0;line-height:1.2}#brandBar .bn b{display:block;font-size:16px;letter-spacing:.2px}' +
+      '#brandBar .bn span{display:block;font-size:12px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#brandBar button{flex:0 0 auto;border:1px solid #d1d5db;background:#f3f4f6;color:#111;border-radius:8px;padding:8px 10px;font-size:14px;font-weight:bold;min-width:44px}' +
+      '#brandBar .pg{font-size:12px;color:#d91a21;font-weight:bold;white-space:nowrap}' +
+      '@media print{#brandBar{display:none}}';
+    document.head.appendChild(cs);
+    var labels = { counter: 'Counter', supervisor: 'Supervisor', leadership: 'Leadership', desk: 'Desk' };
+    var pg = labels[kind] || (/demo/i.test(location.pathname) ? 'Live demo' : /trainer/i.test(location.pathname) ? 'Practice in hall' : /practice/i.test(location.pathname) ? 'Practice' : /guide/i.test(location.pathname) ? 'Guide' : /check/i.test(location.pathname) ? 'Check phone' : '');
+    var b = document.createElement('div'); b.id = 'brandBar';
+    b.innerHTML = '<img src="logo.png" alt="" width="44" height="44"><div class="bn"><b>Winners Chapel</b><span>Port Harcourt Road, Owerri</span></div>' + (pg ? '<div class="pg">' + pg + '</div>' : '') +
+      '<button id="bbDark" aria-label="Dark mode" title="Dark mode"></button><button id="bbSize" aria-label="Text size" title="Text size">A</button>';
+    document.body.insertBefore(b, document.body.firstChild);
+    var tl = ['auto', 'light', 'dark'], sz = ['0', '1', '2'];
+    function paint() {
+      var t = lsGet('att_theme', 'auto'), z = lsGet('att_size', '0');
+      document.getElementById('bbDark').textContent = t === 'dark' ? 'Light' : 'Dark';
+      var bs = document.getElementById('bbSize'); bs.textContent = z === '0' ? 'A' : z === '1' ? 'A+' : 'A++';
+      var l1 = document.getElementById('lkTheme'), l2 = document.getElementById('lkSize');
+      if (l1) l1.textContent = { auto: 'Look: auto', light: 'Look: light', dark: 'Look: dark' }[t];
+      if (l2) l2.textContent = { '0': 'Text: normal', '1': 'Text: large', '2': 'Text: largest' }[z];
+    }
+    document.getElementById('bbDark').onclick = function () { var d = document.documentElement.getAttribute('data-att-theme') === 'dark'; lsSet('att_theme', d ? 'light' : 'dark'); applyLook(); paint(); };
+    document.getElementById('bbSize').onclick = function () { var c = lsGet('att_size', '0'); lsSet('att_size', sz[(sz.indexOf(c) + 1) % 3]); applyLook(); paint(); };
+    paint(); setTimeout(paint, 50);
   });
   window.addEventListener('load', function () { setTimeout(function () { showTour(false); }, 1200); });
   function showUpdateBar() {

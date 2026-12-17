@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f3f4f6",
-  "theme_color": "#1a73e8",
+  "background_color": "#ffffff",
+  "theme_color": "#d91a21",
   "icons": [
     {
       "src": "icon-192.png",
@@ -22,5 +22,5 @@
       "purpose": "any maskable"
     }
   ],
-  "description": "Offline-first attendance counting for Living Faith Church Owerri. Count by cluster on your phone, even without signal. Supervisors see live totals."
+  "description": "Offline-first attendance counting for Winners Chapel, Port Harcourt Road, Owerri. Count by cluster on your phone, even without signal. Supervisors see live totals."
 }

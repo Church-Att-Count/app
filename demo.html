@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Live counting demo</title><meta name="theme-color" content="#1a73e8">
+<title>Live counting demo</title><meta name="theme-color" content="#d91a21">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 *{box-sizing:border-box}
@@ -16,33 +16,33 @@ body{font-family:Arial,sans-serif;background:#f3f4f6;margin:0;color:#111}
 .phone{border:6px solid #1f2937;border-radius:26px;padding:10px;max-width:290px;margin:8px auto 0;background:#fff}
 .phone .net{font-size:12px;font-weight:bold;display:flex;justify-content:space-between;margin-bottom:6px}
 .phone h4{margin:4px 0 8px;font-size:16px}
-.ph3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.ph3 div{background:#eef4ff;border-radius:8px;padding:6px 0}.ph3 b{display:block;font-size:22px}.ph3 span{font-size:11px;color:#555}
+.ph3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.ph3 div{background:#fdecec;border-radius:8px;padding:6px 0}.ph3 b{display:block;font-size:22px}.ph3 span{font-size:11px;color:#555}
 .phone .sendb{display:block;width:100%;margin-top:8px;padding:10px;border-radius:10px;text-align:center;font-weight:bold;font-size:14px;background:#e5e7eb;color:#555}
-.phone .sendb.go{background:#1a73e8;color:#fff}.phone .sendb.ok{background:#16a34a;color:#fff}.phone .sendb.sv{background:#f59e0b;color:#fff}
+.phone .sendb.go{background:#d91a21;color:#fff}.phone .sendb.ok{background:#16a34a;color:#fff}.phone .sendb.sv{background:#f59e0b;color:#fff}
 .pick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pick button{padding:6px 10px;font-size:13px}
-.cc{cursor:pointer}.cc.sel{border-color:#1a73e8;box-shadow:0 0 0 2px #bfdbfe}
+.cc{cursor:pointer}.cc.sel{border-color:#d91a21;box-shadow:0 0 0 2px #bfdbfe}
 h1{font-size:22px;margin:6px 0}
 .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .banner{background:#fff7e0;border:1px solid #f0c36d;border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
 .bar{display:flex;flex-wrap:wrap;gap:8px}
 button{padding:12px 14px;border:0;border-radius:10px;font-size:15px;font-weight:bold;background:#e5e7eb;color:#111}
-button.primary{background:#1a73e8;color:#fff}
-button.on{background:#1a73e8;color:#fff}
+button.primary{background:#d91a21;color:#fff}
+button.on{background:#d91a21;color:#fff}
 #mapBox{position:relative;height:66vh;min-height:360px;border-radius:12px;overflow:hidden;background:#e8edf4}
 #map{width:100%;height:100%;display:block;touch-action:none}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;margin-top:8px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}
 .tot{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
-.tot div{background:#eef4ff;border-radius:10px;padding:8px 2px}.tot b{display:block;font-size:22px}.tot span{font-size:12px;color:#555}
+.tot div{background:#fdecec;border-radius:10px;padding:8px 2px}.tot b{display:block;font-size:22px}.tot span{font-size:12px;color:#555}
 .cn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:520px){.cn{grid-template-columns:1fr}}
 .cc{border:1px solid #e5e7eb;border-radius:10px;padding:8px}
 .cc .nm{font-weight:bold}.cc .st{font-size:13px;color:#444;min-height:34px}
-.pg{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:4px}.pg i{display:block;height:100%;background:#1a73e8;width:0}
+.pg{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin-top:4px}.pg i{display:block;height:100%;background:#d91a21;width:0}
 #feed div{padding:6px 0;border-bottom:1px solid #eee;font-size:14px}
 #feed .off{color:#b45309}#feed .ok{color:#137333}#feed .chk{color:#b3261e}
 .small{font-size:13px;color:#555}
-a{color:#1a73e8}
+a{color:#d91a21}
 </style></head><body>
 <div class="wrap">
 <h1>Live counting demo</h1>
