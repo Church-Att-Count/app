@@ -265,12 +265,13 @@
       ctx.fillStyle = g; ctx.fillRect(0, 0, st.W, st.H);
       // soft shadow outside the hall
       poly([P(0, 4, 0), P(160, 4, 0), P(160, 233, 0), P(0, 233, 0)], 'rgba(15,23,42,.10)', null);
-      poly([P(3.8, 8.5, 0), P(156, 8.5, 0), P(156, 228, 0), P(3.8, 228, 0)], '#efe7d6', '#64748b', 1.5);
+      poly([P(3.8, 8.5, 0), P(156, 8.5, 0), P(156, 228, 0), P(3.8, 228, 0)], '#d4d7da', '#64748b', 1.5);
       // floor boards
-      ctx.strokeStyle = 'rgba(120,100,70,.10)'; ctx.lineWidth = 1;
-      for (var y = 14; y < 228; y += 6) { var a = P(3.8, y, 0), b = P(156, y, 0); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(71,85,105,.13)'; ctx.lineWidth = 1;                       // grey marble tiles, as in the hall
+      for (var y = 16; y < 228; y += 8) { var a = P(3.8, y, 0), b = P(156, y, 0); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      for (var x = 12; x < 156; x += 8) { var a2 = P(x, 8.5, 0), b2 = P(x, 228, 0); ctx.beginPath(); ctx.moveTo(a2.x, a2.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); }
       // aisle carpet down the middle and across
-      poly([P(66, 66, 0), P(94, 66, 0), P(94, 228, 0), P(66, 228, 0)], 'rgba(127,29,29,.07)', null);
+      poly([P(66, 66, 0), P(94, 66, 0), P(94, 228, 0), P(66, 228, 0)], 'rgba(190,50,70,.16)', null);
     }
     function drawWalls() {
       var P = proj, H = 11;
@@ -283,7 +284,24 @@
       list.forEach(function (o) {
         var w = o.w, h = o.far ? H : 1.6;
         var q = [P(w[0], w[1], 0), P(w[2], w[3], 0), P(w[2], w[3], h), P(w[0], w[1], h)];
-        poly(q, o.far ? 'rgba(226,232,240,.78)' : 'rgba(148,163,184,.55)', '#64748b', 1);
+        poly(q, o.far ? 'rgba(244,236,222,.88)' : 'rgba(200,190,175,.55)', '#64748b', 1);
+        if (o.far && w[1] === 8.5 && w[3] === 8.5) {           // the altar wall: dark panel with gold grid, big screen, church emblem
+          var Q = function (x, z) { return P(x, 8.5, z); };
+          poly([Q(36, 0), Q(114, 0), Q(114, 11), Q(36, 11)], '#2b2a2c', '#111', 1);
+          ctx.strokeStyle = 'rgba(214,170,70,.75)'; ctx.lineWidth = 1;
+          for (var gx = 42; gx < 114; gx += 6) { var g1 = Q(gx, 0), g2 = Q(gx, 11); ctx.beginPath(); ctx.moveTo(g1.x, g1.y); ctx.lineTo(g2.x, g2.y); ctx.stroke(); }
+          [2.8, 5.6, 8.4].forEach(function (gz) { var g1 = Q(36, gz), g2 = Q(114, gz); ctx.beginPath(); ctx.moveTo(g1.x, g1.y); ctx.lineTo(g2.x, g2.y); ctx.stroke(); });
+          poly([Q(62, 6.4), Q(88, 6.4), Q(88, 10.4), Q(62, 10.4)], '#15171a', '#3b3f46', 1);        // the big screen
+          var ring = [], fl = [], k;
+          for (k = 0; k < 16; k++) ring.push(Q(75 + 2 * Math.cos(k * Math.PI / 8), 3 + 2 * Math.sin(k * Math.PI / 8)));
+          poly(ring, '#d4a82f', '#8a6a12', 1);
+          fl = [Q(73.2, 4.6), Q(74, 6.4), Q(74.6, 5.2), Q(75, 6.9), Q(75.4, 5.2), Q(76, 6.4), Q(76.8, 4.6)];
+          poly(fl, '#dc2626', null);                                                                  // flame of the emblem
+        }
+        if (o.far && (w[0] === 3.8 || w[0] === 156) && w[0] === w[2]) {   // wall screens near the altar
+          var T = function (y, z) { return P(w[0], y, z); };
+          poly([T(26, 3.2), T(44, 3.2), T(44, 6.6), T(26, 6.6)], '#15171a', '#475569', 1);
+        }
         if (o.far) { // a row of windows
           for (var t = 0.1; t < 0.95; t += 0.16) {
             var ax = w[0] + (w[2] - w[0]) * t, ay = w[1] + (w[3] - w[1]) * t, bx = w[0] + (w[2] - w[0]) * (t + 0.08), by = w[1] + (w[3] - w[1]) * (t + 0.08);
@@ -294,8 +312,12 @@
     }
     function drawStage() {
       var alt = '#b92424';
-      cuboid(51, 24, 99, 34, 0, 1, '#a31d1d'); cuboid(55, 18, 95, 30, 0, 2, '#b92424'); cuboid(61, 12, 93, 44, 0, 3.4, '#c62828');
+      cuboid(51, 24, 99, 34, 0, 1, '#a31d1d'); cuboid(55, 18, 95, 30, 0, 2, '#b92424'); cuboid(61, 12, 93, 39.6, 0, 3.4, '#c62828');
+      cuboid(59, 39.6, 95, 41.8, 0, 2.3, '#b02323'); cuboid(57, 41.8, 97, 44, 0, 1.2, '#9a1b1b');   // the three wide red altar steps
       cuboid(66, 18, 88, 26, 3.4, 4.6, '#7a1414');              // pulpit
+      cuboid(45.5, 38, 51.5, 44, 0, 2.4, '#1f2124'); cuboid(98.5, 38, 104.5, 44, 0, 2.4, '#1f2124');   // the two black speaker boxes at the front
+      [[48.5, 41], [101.5, 41]].forEach(function (f) { var c = proj(f[0], f[1], 2.9); ctx.fillStyle = '#60a5fa'; ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(2.5, st.S * 0.9), 0, 7); ctx.fill(); ctx.fillStyle = '#f9a8d4'; ctx.beginPath(); ctx.arc(c.x + 2, c.y - 1, Math.max(1.6, st.S * 0.55), 0, 7); ctx.fill(); });
+      [[63, 36.5], [77, 36.5], [91, 36.5]].forEach(function (f) { var c = proj(f[0], f[1], 3.6); ctx.fillStyle = '#93c5fd'; ctx.beginPath(); ctx.arc(c.x, c.y, Math.max(2, st.S * 0.7), 0, 7); ctx.fill(); });   // flower arrangements
       cuboid(26.8, 9, 54.2, 11.8, 0, 1.6, '#94a3b8');
      
     }

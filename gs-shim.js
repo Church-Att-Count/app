@@ -191,7 +191,7 @@
   window.attLook = applyLook;
 
   // ---------- version tag, help links and the first-time tour ----------
-  window.ATT_VERSION = '36';
+  window.ATT_VERSION = '37';
   var isLead = /leadership/i.test(location.pathname);
   var kind = isDesk ? 'desk' : isLead ? 'leadership' : isSup ? 'supervisor' : (/(check|poster|guide|practice|demo|trainer)/i.test(location.pathname) ? '' : 'counter');
   var TOURS = {
