@@ -1,4 +1,4 @@
-# Winners Chapel, Port Harcourt Road, Owerri – Attendance Count
+# Winners Chapel, Owerri – Attendance Count
 
 A simple, phone-friendly app for counting church attendance, cluster by cluster, during services. It keeps working when the network is weak or goes off.
 
