@@ -191,7 +191,7 @@
   window.attLook = applyLook;
 
   // ---------- version tag, help links and the first-time tour ----------
-  window.ATT_VERSION = '37';
+  window.ATT_VERSION = '40';
   var isLead = /leadership/i.test(location.pathname);
   var kind = isDesk ? 'desk' : isLead ? 'leadership' : isSup ? 'supervisor' : (/(check|poster|guide|practice|demo|trainer)/i.test(location.pathname) ? '' : 'counter');
   var TOURS = {
@@ -328,6 +328,7 @@
       '#brandBar .bbpg{font-size:12px;color:#d91a21;font-weight:bold;white-space:nowrap}' +
       '@media print{#brandBar{display:none}}';
     document.head.appendChild(cs);
+    if (kind === 'counter' || kind === 'supervisor' || kind === 'leadership') { var vs = document.createElement('script'); vs.src = 'voice.js'; document.body.appendChild(vs); }
     var labels = { counter: 'Counter', supervisor: 'Supervisor', leadership: 'Leadership', desk: 'Desk' };
     var pg = labels[kind] || (/demo/i.test(location.pathname) ? 'Live demo' : /trainer/i.test(location.pathname) ? 'Practice in hall' : /practice/i.test(location.pathname) ? 'Practice' : /guide/i.test(location.pathname) ? 'Guide' : /check/i.test(location.pathname) ? 'Check phone' : '');
     var b = document.createElement('div'); b.id = 'brandBar';
